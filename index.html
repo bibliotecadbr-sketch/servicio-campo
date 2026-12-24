@@ -80,6 +80,16 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafafa}.empty{
  <p id="passwordGateError" class="password-error" role="alert"></p><button type="submit" id="passwordGateSubmit" class="block">Entrar</button></form>
  <p class="password-hint">Bloqueo de apertura local. No sustituye la protección de Windows ni cifra los archivos.</p>
 </div></div>
+<div id="adminAuthModal" class="password-gate hidden"><div class="password-card">
+ <h2>Autorización de administrador</h2>
+ <p>Introduce la clave especial para habilitar la administración de la contraseña.</p>
+ <form id="adminAuthForm">
+  <label for="adminAuthInput">Clave de autorización</label>
+  <input id="adminAuthInput" type="password" autocomplete="current-password" required>
+  <p id="adminAuthError" class="password-error" role="alert"></p>
+  <div class="toolbar"><button type="submit">Autorizar</button><button type="button" class="secondary" id="cancelAdminAuth">Cancelar</button></div>
+ </form>
+</div></div>
 <div id="changePasswordModal" class="password-gate hidden"><div class="password-card">
  <h2>Modificar contraseña</h2><form id="changePasswordForm">
  <label for="oldPasswordInput">Contraseña actual</label><input id="oldPasswordInput" type="password" required autocomplete="current-password">
@@ -87,7 +97,7 @@ tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafafa}.empty{
  <label for="newPasswordConfirmInput">Confirmar nueva contraseña</label><input id="newPasswordConfirmInput" type="password" required minlength="4" autocomplete="new-password">
  <p id="changePasswordError" class="password-error" role="alert"></p><div class="toolbar"><button type="submit">Guardar contraseña</button><button type="button" class="secondary" id="cancelPasswordChange">Cancelar</button></div>
  </form></div></div>
-<header><div class="wrap"><div><h1>Servicio del Campo</h1><p>Organización de actividades, publicadores, territorios y puntos de encuentro</p></div><div class="toolbar"><span class="status" id="saveStatus">Guardado local</span><button type="button" id="lockProgramBtn" class="secondary hidden">Bloquear sistema</button><button type="button" id="changePasswordBtn" class="secondary hidden">Modificar contraseña</button></div></div></header>
+<header><div class="wrap"><div><h1>Servicio del Campo</h1><p>Organización de actividades, publicadores, territorios y puntos de encuentro</p></div><div class="toolbar"><span class="status" id="saveStatus">Guardado local</span><button type="button" id="adminAccessBtn" class="secondary hidden">Acceso administrador</button><button type="button" id="changePasswordBtn" class="secondary hidden">Modificar contraseña</button><button type="button" id="adminExitBtn" class="secondary hidden">Salir de administración</button><button type="button" id="lockProgramBtn" class="secondary hidden">Bloquear sistema</button></div></div></header>
 <nav class="no-print"><div class="tabs" id="tabs">
 <button class="tab active" data-view="actividades">Actividades</button>
 <button class="tab" data-view="publicadores">Publicadores</button>
@@ -475,6 +485,10 @@ $("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const
 const PASSWORD_KEY="servicioDelCampo_password_v1";
 const PASSWORD_POLICY_KEY="servicioDelCampo_password_policy_v24";
 const DEFAULT_PASSWORD="Campo2026!";
+// Clave especial solicitada para autorizar cambios de contraseña.
+// La autorización es local y no sustituye un sistema de autenticación de servidor.
+const ADMIN_AUTH_PASSWORD="Campo2027!";
+let isAdminAuthorized=false;
 if(localStorage.getItem(PASSWORD_POLICY_KEY)!=="24"){
  localStorage.removeItem(PASSWORD_KEY);
  localStorage.setItem(PASSWORD_POLICY_KEY,"24");
@@ -496,7 +510,26 @@ async function checkPassword(password){
  const actual=await digestPassword(password,unb64(saved.salt)),expected=unb64(saved.hash);
  return actual.length===expected.length&&actual.every((v,i)=>v===expected[i]);
 }
-function unlockApp(){$("passwordGate").classList.add("hidden");$("changePasswordBtn").classList.remove("hidden");$("lockProgramBtn").classList.remove("hidden")}
+function updateAdminControls(){
+ $("adminAccessBtn").classList.toggle("hidden",!$("passwordGate").classList.contains("hidden"));
+ $("changePasswordBtn").classList.toggle("hidden",!isAdminAuthorized);
+ $("adminExitBtn").classList.toggle("hidden",!isAdminAuthorized);
+}
+function unlockApp(){
+ $("passwordGate").classList.add("hidden");
+ isAdminAuthorized=false;
+ $("adminAccessBtn").classList.remove("hidden");
+ $("changePasswordBtn").classList.add("hidden");
+ $("adminExitBtn").classList.add("hidden");
+ $("lockProgramBtn").classList.remove("hidden");
+}
+function closeAdminSession(){
+ isAdminAuthorized=false;
+ $("changePasswordBtn").classList.add("hidden");
+ $("adminExitBtn").classList.add("hidden");
+ $("adminAuthModal").classList.add("hidden");
+ notify("Sesión de administración cerrada.");
+}
 function lockProgram(){
  $("passwordGateTitle").textContent="Sistema bloqueado";
  $("passwordGateMessage").textContent="Introduce la contraseña autorizada para volver a utilizar Servicio del Campo.";
@@ -508,7 +541,22 @@ function lockProgram(){
  $("passwordGate").classList.remove("hidden");
  $("passwordGateInput").focus();
 }
-$("lockProgramBtn").addEventListener("click",lockProgram);
+$("lockProgramBtn").addEventListener("click",()=>{closeAdminSession();$("adminAccessBtn").classList.add("hidden");lockProgram()});
+$("adminAccessBtn").addEventListener("click",()=>{
+ $("adminAuthInput").value="";$("adminAuthError").textContent="";
+ $("adminAuthModal").classList.remove("hidden");$("adminAuthInput").focus();
+});
+$("cancelAdminAuth").addEventListener("click",()=>$("adminAuthModal").classList.add("hidden"));
+$("adminAuthForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ if($("adminAuthInput").value!==ADMIN_AUTH_PASSWORD){$("adminAuthError").textContent="Clave de autorización incorrecta.";return;}
+ isAdminAuthorized=true;
+ $("adminAuthModal").classList.add("hidden");
+ $("changePasswordBtn").classList.remove("hidden");
+ $("adminExitBtn").classList.remove("hidden");
+ notify("Autorización de administrador activada.");
+});
+$("adminExitBtn").addEventListener("click",closeAdminSession);
 $("passwordGateTitle").textContent="Acceso al programa";
 $("passwordGateMessage").textContent="Introduce la contraseña suministrada por el administrador.";
 $("passwordGateLabel").textContent="Contraseña";
@@ -521,10 +569,16 @@ $("passwordGateForm").addEventListener("submit",async e=>{
   $("passwordGateError").textContent="";unlockApp();
  }catch(err){$("passwordGateError").textContent=err.message||"No se pudo validar la contraseña."}
 });
-$("changePasswordBtn").addEventListener("click",()=>{$("changePasswordError").textContent="";["oldPasswordInput","newPasswordInput","newPasswordConfirmInput"].forEach(id=>$(id).value="");$("changePasswordModal").classList.remove("hidden")});
+$("changePasswordBtn").addEventListener("click",()=>{
+ if(!isAdminAuthorized){notify("Se requiere autorización de administrador.");$("changePasswordBtn").classList.add("hidden");return;}
+ $("changePasswordError").textContent="";
+ ["oldPasswordInput","newPasswordInput","newPasswordConfirmInput"].forEach(id=>$(id).value="");
+ $("changePasswordModal").classList.remove("hidden");
+});
 $("cancelPasswordChange").addEventListener("click",()=>$("changePasswordModal").classList.add("hidden"));
 $("changePasswordForm").addEventListener("submit",async e=>{
  e.preventDefault();try{
+  if(!isAdminAuthorized)throw Error("No tienes autorización de administrador.");
   if(!await checkPassword($("oldPasswordInput").value))throw Error("La contraseña actual no es correcta.");
   const p=$("newPasswordInput").value;if(p.length<8)throw Error("La nueva contraseña debe tener al menos 8 caracteres.");
   if(p!==$("newPasswordConfirmInput").value)throw Error("La confirmación no coincide.");
