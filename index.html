@@ -1,600 +1,308 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#172554">
-<title>Servicio del Campo | Gestión local v7</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vida y Ministerio | Programador</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
 <style>
-:root{--navy:#172554;--blue:#4f46e5;--blue2:#4338ca;--bg:#f1f5f9;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--green:#047857;--red:#be123c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:var(--navy);color:white;padding:16px 20px;box-shadow:0 2px 8px #0f172a22}
-.wrap{max-width:1200px;margin:auto;padding:0 16px}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:21px;margin:0}header p{margin:3px 0 0;color:#c7d2fe;font-size:12px}
-nav{background:#1e293b;overflow-x:auto}.tabs{max-width:1200px;margin:auto;padding:7px 16px;display:flex;gap:6px;min-width:max-content}
-.tab{background:transparent;color:#cbd5e1;padding:9px 12px;border-radius:9px;font-size:12px}.tab.active{background:var(--blue);color:white}
-main{max-width:1200px;margin:22px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:19px;margin-bottom:17px;box-shadow:0 2px 8px #0f172a08}
-h2{font-size:18px;margin:0 0 13px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.file-label{border:0;border-radius:9px;padding:9px 13px;font-weight:650;font-size:12px;cursor:pointer;background:var(--blue);color:white}
-button:hover,.file-label:hover{background:var(--blue2)}button.secondary{background:#e2e8f0;color:#334155}button.secondary:hover{background:#cbd5e1}
-button.danger{background:#fff1f2;color:var(--red)}button.danger:hover{background:#ffe4e6}button.green{background:var(--green)}button.small{padding:6px 9px;font-size:11px}
-label{display:block;font-size:11px;font-weight:750;color:#475569;margin:0 0 5px}
-input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;background:white;color:var(--ink);font:inherit;min-width:0}
-input:focus,select:focus,textarea:focus{outline:2px solid #a5b4fc;border-color:var(--blue)}
-textarea{min-height:70px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.form-pair>.panel{min-width:0}.full{grid-column:1/-1}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.search{max-width:330px}.muted{font-size:11px;color:var(--muted)}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px}table{border-collapse:collapse;width:100%;min-width:700px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f8fafc;color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.04em}td{font-size:12px}
-tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafafa}.empty{text-align:center;color:var(--muted);padding:25px}
-.actions{display:flex;gap:6px;flex-wrap:wrap}.status{font-size:11px;color:#166534;background:#dcfce7;padding:5px 9px;border-radius:999px}
-.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:11px;padding:12px 16px 28px}
-#toast{position:fixed;right:16px;bottom:16px;background:#0f172a;color:white;padding:12px 15px;border-radius:10px;box-shadow:0 8px 25px #0002;display:none;z-index:10;max-width:min(92vw,420px)}
-.column-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.format-table input{min-width:110px;border:0;background:transparent;padding:4px}.format-table td{min-width:120px}
-@media(max-width:800px){.form-pair{grid-template-columns:1fr}}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:14px}h1{font-size:19px}.search{max-width:none;width:100%}}
-@media print{@page{size:A4 portrait;margin:8mm}body{background:white;color:black;font-size:11px}header{background:white!important;color:black!important;box-shadow:none;padding:0 0 10px}header p{color:#333}header h1{font-size:17px}nav,.no-print,footer,#toast{display:none!important}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0;margin:0}.table-wrap{overflow:visible;border:0}table{min-width:0!important;width:100%!important;table-layout:fixed}th,td{border:1px solid #555!important;padding:5px 4px;color:black!important;font-size:9px!important;overflow-wrap:anywhere;word-break:break-word}th{background:#e5e7eb!important} .format-table td{min-width:0!important;white-space:pre-wrap}.format-table input{color:black!important;width:100%;min-width:0!important;font-size:9px!important;padding:1px!important;white-space:pre-wrap}#summaryRows td{white-space:normal}#summaryRows td:nth-child(3),#summaryRows td:nth-child(4),#summaryRows td:nth-child(5){line-height:1.6}}
-
-#view-registroAsignacion .register-title{text-align:center;font-size:22px;font-weight:800;color:#111;margin:0 0 8px}
-#view-registroAsignacion .register-year{font-size:16px;font-weight:700;margin:0 0 8px}
-#view-registroAsignacion .register-table{min-width:0;width:100%;border:3px solid #111;border-collapse:collapse;table-layout:fixed}
-#view-registroAsignacion .register-table th,#view-registroAsignacion .register-table td{border:2px solid #111;text-align:center;padding:3px 2px;color:#111}
-#view-registroAsignacion .register-table thead th{background:#e5e5e5;text-transform:none;letter-spacing:0;font-size:11px;font-weight:500;line-height:1.15}
-#view-registroAsignacion .register-table thead tr:first-child th{height:30px}
-#view-registroAsignacion .register-table thead tr:last-child th{height:38px}
-#view-registroAsignacion .register-table td{height:34px;font-size:11px}
-#view-registroAsignacion .register-table .register-assignee{height:22px!important;font-weight:600;font-size:10px!important;padding:1px 2px!important;white-space:normal}
-#view-registroAsignacion .register-table .register-dates-row td{height:27px!important}
-
-#view-registroAsignacion .register-table input{border:0;border-radius:0;padding:2px 1px;text-align:center;min-width:0;width:100%;font-size:10px;background:transparent}
-#view-registroAsignacion .register-table .territory-number{font-weight:500;width:7%}
-#view-registroAsignacion .register-note{font-size:10px;color:#111;margin:7px 0 2px}
-#view-registroAsignacion .register-code{font-size:10px;color:#111;margin-top:8px}
-@media print{
- #view-registroAsignacion .panel{padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
- #view-registroAsignacion .register-table{min-width:0!important;width:100%!important;table-layout:fixed}
- #view-registroAsignacion .register-table th,#view-registroAsignacion .register-table td{padding:2px 1px!important;font-size:8px!important}
- #view-registroAsignacion .register-table td{height:30px!important}
- #view-registroAsignacion .register-table .register-assignee{height:18px!important;font-size:7px!important}
- #view-registroAsignacion .register-table .register-dates-row td{height:23px!important}
-
- #view-registroAsignacion .register-table input{min-width:0!important;width:100%!important;font-size:8px!important;padding:0!important}
- #view-registroAsignacion .register-title{font-size:16px;margin-bottom:5px}
- #view-registroAsignacion .register-year{font-size:12px;margin-bottom:5px}
- #view-registroAsignacion .register-note,#view-registroAsignacion .register-code{font-size:8px}
-}
-
-.password-gate{position:fixed;inset:0;z-index:9999;background:#0f172aee;display:flex;align-items:center;justify-content:center;padding:18px}
-.password-card{width:min(100%,420px);background:white;border-radius:16px;padding:24px;box-shadow:0 20px 60px #0005;color:#1e293b}
-.password-card h2{margin:0 0 8px}.password-card p{font-size:13px;color:#64748b}.password-card label{margin-top:12px}
-.password-card button{margin-top:14px}.password-card button.block{width:100%}
-.password-error{color:#be123c!important;min-height:18px;font-weight:650}.password-hint{font-size:10px!important;margin-top:16px}
-.format-congregation{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}.format-congregation-print{display:none}
-@media print{body:has(#view-formato:not(.hidden)) #view-formato .format-congregation-print{display:flex;justify-content:space-between;gap:20px;margin-bottom:8px;font-size:11px;font-weight:700}body:has(#view-formato:not(.hidden)) #view-formato .format-congregation-print>div{min-width:30%}}
+:root{--navy:#17365d;--blue:#245b91;--ink:#243247;--muted:#66758a;--line:#dce4ee;--bg:#f3f6fa;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#142d4e,#28659b);color:white;padding:24px max(20px,calc((100% - 1160px)/2))}
+header h1{margin:0;font-size:clamp(24px,4vw,34px)}header p{margin:5px 0 0;color:#dce9f7}
+main{max-width:1160px;margin:24px auto;padding:0 16px}.layout{display:grid;grid-template-columns:250px 1fr;gap:18px}
+nav,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 14px #20334a0a}
+nav button{display:block;width:100%;text-align:left;background:white;color:var(--ink);border:0;padding:11px;border-radius:8px;margin:3px 0;cursor:pointer}nav button.active,nav button:hover{background:#eaf2fa;color:var(--navy);font-weight:650}
+h2{margin:0 0 14px;color:var(--navy);font-size:22px}h3{margin:20px 0 8px;color:var(--navy);font-size:16px}
+label{display:block;font-weight:650;font-size:13px;margin:10px 0 5px}input,textarea,select{width:100%;padding:10px 11px;border:1px solid #cbd6e2;border-radius:8px;background:#fff;color:var(--ink);font:inherit}textarea{min-height:82px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}.btn.secondary{background:#e8eef5;color:#24415f}.btn.danger{background:#a33b3b}.hint{color:var(--muted);font-size:13px}.notice{padding:12px;border-radius:9px;background:#eef5fb;border:1px solid #d5e5f4;color:#284b70;margin:12px 0}
+.hidden{display:none!important}.part{border:1px solid var(--line);padding:14px;border-radius:10px;margin:10px 0;background:#fbfcfe}.part-top{display:flex;justify-content:space-between;gap:12px;align-items:center}.part-title{font-weight:700;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:14px}.board-title{text-align:center;margin:10px 0 18px}.board-title h3{margin:0 0 4px}.board-title p{margin:0;color:var(--muted)}.board-table{font-size:13px}.board-foot{color:var(--muted);font-size:12px;margin-top:14px}th,td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}th{background:#edf3f9;color:#203f60}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+#status{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto;gap:4px;padding:8px}nav button{white-space:nowrap;width:auto}.row{grid-template-columns:1fr}}
+@media print{body{background:white}.no-print,header,nav,.screen-only{display:none!important}main{margin:0;max-width:none;padding:0}.layout{display:block}.panel{border:0;box-shadow:none;padding:0}.print-head{display:block!important}table{font-size:11px}th,td{padding:6px}}
+#publisherList{overflow-x:auto}#publisherList table{width:100%;border-collapse:collapse}.btn.danger{background:#9b3030;color:white}.btn.secondary{background:#eaf0f6;color:#203f60}
+fieldset.pub-functions{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}fieldset.pub-functions legend{font-weight:700;color:var(--navy);padding:0 6px}.pub-function-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}.pub-function-grid label{display:flex;align-items:center;gap:8px;margin:3px 0;font-weight:500;font-size:14px}.pub-function-grid input{width:auto;margin:0;accent-color:var(--blue)}@media(max-width:760px){.pub-function-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div id="passwordGate" class="password-gate"><div class="password-card">
- <h2 id="passwordGateTitle">Acceso al programa</h2><p id="passwordGateMessage">Introduce tu contraseña para abrir Servicio del Campo.</p>
- <form id="passwordGateForm"><label for="passwordGateInput" id="passwordGateLabel">Contraseña</label><input id="passwordGateInput" type="password" autocomplete="current-password" required minlength="4">
- <div id="passwordConfirmWrap" class="hidden"><label for="passwordConfirmInput">Confirmar contraseña</label><input id="passwordConfirmInput" type="password" autocomplete="new-password" minlength="4"></div>
- <p id="passwordGateError" class="password-error" role="alert"></p><button type="submit" id="passwordGateSubmit" class="block">Entrar</button></form>
- <p class="password-hint">Bloqueo de apertura local. No sustituye la protección de Windows ni cifra los archivos.</p>
-</div></div>
-<div id="adminAuthModal" class="password-gate hidden"><div class="password-card">
- <h2>Autorización de administrador</h2>
- <p>Introduce la clave especial para habilitar la administración de la contraseña.</p>
- <form id="adminAuthForm">
-  <label for="adminAuthInput">Clave de autorización</label>
-  <input id="adminAuthInput" type="password" autocomplete="current-password" required>
-  <p id="adminAuthError" class="password-error" role="alert"></p>
-  <div class="toolbar"><button type="submit">Autorizar</button><button type="button" class="secondary" id="cancelAdminAuth">Cancelar</button></div>
- </form>
-</div></div>
-<div id="changePasswordModal" class="password-gate hidden"><div class="password-card">
- <h2>Modificar contraseña</h2><form id="changePasswordForm">
- <label for="oldPasswordInput">Contraseña actual</label><input id="oldPasswordInput" type="password" required autocomplete="current-password">
- <label for="newPasswordInput">Nueva contraseña</label><input id="newPasswordInput" type="password" required minlength="4" autocomplete="new-password">
- <label for="newPasswordConfirmInput">Confirmar nueva contraseña</label><input id="newPasswordConfirmInput" type="password" required minlength="4" autocomplete="new-password">
- <p id="changePasswordError" class="password-error" role="alert"></p><div class="toolbar"><button type="submit">Guardar contraseña</button><button type="button" class="secondary" id="cancelPasswordChange">Cancelar</button></div>
- </form></div></div>
-<header><div class="wrap"><div><h1>Servicio del Campo</h1><p>Organización de actividades, publicadores, territorios y puntos de encuentro</p></div><div class="toolbar"><span class="status" id="saveStatus">Guardado local</span><button type="button" id="adminAccessBtn" class="secondary hidden">Acceso administrador</button><button type="button" id="changePasswordBtn" class="secondary hidden">Modificar contraseña</button><button type="button" id="adminExitBtn" class="secondary hidden">Salir de administración</button><button type="button" id="lockProgramBtn" class="secondary hidden">Bloquear sistema</button></div></div></header>
-<nav class="no-print"><div class="tabs" id="tabs">
-<button class="tab active" data-view="actividades">Actividades</button>
-<button class="tab" data-view="publicadores">Publicadores</button>
-<button class="tab" data-view="lugares">Lugares de encuentro</button>
-<button class="tab" data-view="territorios">Territorios</button>
-<button class="tab" data-view="resumen">Resumen anual</button>
-<button class="tab" data-view="registroAsignacion">Registro de asignación de territorio</button>
-<button class="tab" data-view="formato">Formato para cartelera</button>
-<button class="tab" data-view="copias">Exportar y copias</button>
-</div></nav>
+<header><h1>Vida y Ministerio</h1><p>Programador semanal de reuniones · Importación directa de archivos JWPUB</p></header>
 <main>
-<section id="view-actividades" class="view">
- <div class="panel no-print">
-  <div class="topline"><h2 id="activityTitle">Agregar actividad</h2><span class="muted">Completa los datos de la asignación</span></div>
-  <form id="activityForm"><input type="hidden" id="activityId">
-   <div class="grid">
-    <div><label for="fecha">Fecha de asignación *</label><input id="fecha" type="date" required></div>
-    <div><label for="codigoActividad">Código *</label><input id="codigoActividad" placeholder="Selecciona o escribe el código" required list="codigoActividadOptions"><datalist id="codigoActividadOptions"></datalist></div>
-    <div><label for="hora">Hora *</label><input id="hora" placeholder="Ej. 09:00 a. m." required list="horaOptions"><datalist id="horaOptions"></datalist></div>
-    <div><label for="conductor">Conductor *</label><input id="conductor" placeholder="Selecciona o escribe un conductor" required list="conductorOptions"><datalist id="conductorOptions"></datalist></div>
-    <div><label for="territorio">Territorio(s) *</label><input id="territorio" placeholder="Selecciona o escribe territorio(s)" required list="territorioOptions"><datalist id="territorioOptions"></datalist></div>
-    <div class="full"><label for="punto">Lugar / punto de encuentro *</label><input id="punto" placeholder="Selecciona o escribe el lugar" required list="lugarOptions"><datalist id="lugarOptions"></datalist></div>
-    <div class="full"><label for="observaciones">Observaciones (opcional)</label><textarea id="observaciones" placeholder="Información adicional"></textarea></div>
-   </div>
-   <div class="toolbar" style="margin-top:14px"><button type="submit" id="activitySave">Guardar actividad</button><button type="button" class="secondary hidden" id="activityCancel">Cancelar edición</button><button type="reset" class="secondary" id="activityClear">Limpiar</button></div>
-  </form>
+<div class="layout">
+<nav class="no-print" aria-label="Secciones">
+<button class="active" data-tab="importar">1. Importar cuaderno JWPUB</button>
+<button data-tab="programa">2. Revisar programa</button>
+<button data-tab="congregacion">3. Congregación</button>
+<button data-tab="respaldo">4. Copias de seguridad</button>
+<button data-tab="tablero">5. Tablero mensual</button>
+<button data-tab="publicadores">6. Publicadores</button>
+</nav>
+<section class="panel">\n<datalist id="publisherNames"></datalist>
+<div id="importar" class="tab">
+<h2>Importar cuaderno JWPUB</h2>
+<p>Selecciona el archivo de la Guía de actividades descargado desde JW Library. El programa leerá la base de datos interna y recuperará el contenido de cada semana.</p>
+<div class="notice"><b>Formato recomendado:</b> .jwpub. La aplicación procesa el archivo localmente en tu navegador. No se envía a ningún servidor. Revisa las asignaciones antes de guardarlas o imprimirlas.</div>
+<label for="jwpubFile">Archivo JWPUB</label><input id="jwpubFile" type="file" accept=".jwpub,application/octet-stream">
+<div class="actions"><button class="btn" id="readJwpub">Leer archivo JWPUB</button><button class="btn secondary" id="clearJwpub">Limpiar</button></div>
+<div id="status" role="status"></div>
+<div id="weekPickerWrap" class="hidden"><label for="weekPicker">Semana encontrada</label><select id="weekPicker"></select><div class="actions"><button class="btn" id="loadWeek">Cargar esta semana en el programa</button></div></div>
+<div id="pubInfo" class="hint"></div>
+<label for="rawText">Texto de la semana seleccionada (solo lectura)</label><textarea id="rawText" placeholder="El contenido de la semana aparecerá aquí..." readonly></textarea>
+<p class="hint">Se leen los títulos y el contenido del documento JWPUB. La asignación, duración y sección se detectan automáticamente; los participantes y ayudantes se completan en el programador.</p>
+</div>
+<div id="programa" class="tab hidden">
+<h2>Programa semanal</h2>
+<div class="row">
+<div><label for="meetingDate">Fecha de la reunión</label><input id="meetingDate" type="date"></div>
+<div><label for="meetingDay">Día / horario</label><input id="meetingDay" placeholder="Ej.: Jueves · 19:30"></div>
+</div>
+<label for="weekTheme">Tema o título de la semana</label><input id="weekTheme" placeholder="Tema de la semana">
+<h3>Datos adicionales para la hoja impresa</h3>
+<div class="row">
+ <div><label for="songOpening">Canción inicial</label><input id="songOpening" placeholder="Ej.: 83"></div>
+ <div><label for="president">Presidente</label><input id="president" placeholder="Nombre"></div>
+ <div><label for="openingPrayer">Oración inicial</label><input id="openingPrayer" placeholder="Nombre"></div>
+ <div><label for="songMiddle">Canción intermedia</label><input id="songMiddle" placeholder="Ej.: 2"></div>
+ <div><label for="conductorReader">Conductor / lector</label><input id="conductorReader" placeholder="Nombre"></div>
+ <div><label for="closingPrayer">Oración final</label><input id="closingPrayer" placeholder="Nombre"></div>
+ <div><label for="songClosing">Canción final</label><input id="songClosing" placeholder="Ej.: 164"></div>
+</div>
+<div class="actions no-print"><button class="btn" id="addPart">+ Agregar parte</button><button class="btn secondary" id="officialView">Vista formato oficial</button><button class="btn secondary" id="customView">Vista personalizada</button></div>
+<div id="parts"></div>
+<div class="actions no-print"><button class="btn" id="saveProgram">Guardar programa</button><button class="btn" id="printProgram">Imprimir / PDF</button></div>
+<div id="printArea" class="hidden"></div>
+</div>
+<div id="congregacion" class="tab hidden">
+<h2>Datos de congregación</h2>
+<div class="row"><div><label for="congName">Nombre de la congregación</label><input id="congName" placeholder="Nombre"></div><div><label for="congNumber">Número (opcional)</label><input id="congNumber" placeholder="Número"></div></div>
+<label for="coordinator">Coordinador / contacto (opcional)</label><input id="coordinator" placeholder="Nombre">
+<div class="actions"><button class="btn" id="saveCong">Guardar datos</button></div>
+</div>
+<div id="publicadores" class="tab hidden">
+<h2>6. Administración de publicadores</h2>
+<p>Registra, edita y administra los publicadores y las funciones que pueden desempeñar en la reunión.</p>
+<div class="notice">Los datos se guardan localmente en este navegador y se pueden incluir en la copia de seguridad JSON.</div>
+<div class="row">
+ <div><label for="pubName">Nombre y apellidos</label><input id="pubName" placeholder="Nombre del publicador"></div>
+ <div><label for="pubGroup">Grupo</label><input id="pubGroup" placeholder="Ej.: Grupo 1"></div>
+</div>
+<fieldset class="pub-functions">
+ <legend>Funciones / asignaciones</legend>
+ <div class="pub-function-grid">
+  <label><input type="checkbox" data-pub-function value="Presidente"> Presidente</label>
+  <label><input type="checkbox" data-pub-function value="Oración"> Oración</label>
+  <label><input type="checkbox" data-pub-function value="Estudiante"> Estudiante</label>
+  <label><input type="checkbox" data-pub-function value="Ayudante"> Ayudante</label>
+  <label><input type="checkbox" data-pub-function value="Conductor"> Conductor</label>
+  <label><input type="checkbox" data-pub-function value="Lector"> Lector</label>
+  <label><input type="checkbox" data-pub-function value="Conductor/Lector"> Conductor/Lector</label>
+  <label><input type="checkbox" data-pub-function value="Discurso"> Discurso</label>
+  <label><input type="checkbox" data-pub-function value="Tesoros de la Biblia"> Tesoros de la Biblia</label>
+  <label><input type="checkbox" data-pub-function value="Seamos mejores maestros"> Seamos mejores maestros</label>
+  <label><input type="checkbox" data-pub-function value="Nuestra vida cristiana"> Nuestra vida cristiana</label>
  </div>
- <div class="panel">
-  <div class="topline"><div><h2>Programación del servicio del campo</h2><div class="muted" id="activityCount"></div></div><input class="search no-print" id="activitySearch" type="search" placeholder="Buscar en actividades…"></div>
-  <div class="toolbar no-print" style="margin-bottom:12px"><label for="activityMonth" style="margin:0">Mes:</label><input id="activityMonth" type="month" style="max-width:180px"><button class="secondary small" id="activityAll">Mostrar todos</button><button class="secondary small" onclick="window.print()">Imprimir lista</button></div>
-  <div class="table-wrap"><table><thead><tr><th>Fecha de asignación</th><th>Código</th><th>Hora</th><th>Conductor</th><th>Territorio(s)</th><th>Lugar de encuentro</th><th class="no-print">Acciones</th></tr></thead><tbody id="activityRows"></tbody></table></div>
- </div>
+</fieldset>
+<label for="pubNotes">Observaciones</label><textarea id="pubNotes" placeholder="Información adicional (opcional)"></textarea>
+<div class="actions"><button class="btn" id="savePublisher">Guardar publicador</button><button class="btn secondary" id="cancelPublisher" type="button">Cancelar edición</button></div>
+<input type="hidden" id="pubEditId">
+<h3>Lista de publicadores</h3>
+<div class="row"><div><label for="pubSearch">Buscar publicador</label><input id="pubSearch" placeholder="Escribe un nombre..." ></div><div><label for="pubFilterGroup">Filtrar por grupo</label><input id="pubFilterGroup" placeholder="Todos los grupos"></div></div>
+<div id="publisherList"></div>
+</div>
+<div id="tablero" class="tab hidden">
+<h2>5. Tablero de programación mensual</h2>
+<p>Consulta los programas semanales que ya guardaste y prepara una hoja mensual para colocar en el tablero de la congregación.</p>
+<div class="row no-print">
+ <div><label for="boardMonth">Mes que deseas consultar</label><input id="boardMonth" type="month"></div>
+ <div style="align-self:end"><div class="actions"><button class="btn" id="refreshBoard">Actualizar tablero</button><button class="btn secondary" id="printBoard">Imprimir programación mensual</button></div></div>
+</div>
+<div class="notice no-print">Primero guarda cada semana desde la pestaña <b>2. Revisar programa</b>. El tablero reúne automáticamente los programas guardados del mes seleccionado.</div>
+<div id="monthlyBoard"></div>
+</div>
+<div id="respaldo" class="tab hidden">
+<h2>Copias de seguridad</h2>
+<p>Los datos se guardan en este navegador. Exporta un archivo JSON para conservarlos o trasladarlos a otro dispositivo.</p>
+<div class="actions"><button class="btn" id="exportJson">Exportar JSON</button><label class="btn secondary" style="display:inline-block">Importar JSON<input id="importJson" type="file" accept="application/json" hidden></label></div>
+<div class="notice">No borres los datos del navegador sin antes exportar una copia. GitHub Pages publica la aplicación, pero no sincroniza los datos entre dispositivos.</div>
+</div>
 </section>
-
-<section id="view-publicadores" class="view hidden">
- <div class="panel no-print"><h2 id="pubTitle">Registrar publicador</h2><form id="pubForm"><input type="hidden" id="pubId"><div class="grid">
- <div><label>Nombre y apellido *</label><input id="pubNombre" required></div><div><label>Teléfono (opcional)</label><input id="pubTelefono" type="tel"></div><div><label for="pubConductor">¿Puede ser conductor? *</label><select id="pubConductor" required><option value="no">No</option><option value="si">Sí</option></select></div><div class="full"><label>Observaciones (opcional)</label><textarea id="pubNotas"></textarea></div></div>
- <div class="toolbar" style="margin-top:12px"><button>Guardar publicador</button><button type="button" class="secondary hidden" id="pubCancel">Cancelar</button></div></form></div>
- <div class="panel"><div class="topline"><h2>Registro de publicadores</h2><input class="search" id="pubSearch" placeholder="Buscar publicador…"></div><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>¿Puede ser conductor?</th><th>Observaciones</th><th>Acciones</th></tr></thead><tbody id="pubRows"></tbody></table></div></div>
-</section>
-
-<section id="view-lugares" class="view hidden">
- <div class="panel no-print"><h2 id="lugarTitle">Registrar lugar de encuentro</h2><form id="lugarForm"><input type="hidden" id="lugarId"><div class="grid">
- <div><label>Nombre del lugar *</label><input id="lugarNombre" required placeholder="Ej. Salón del Reino"></div><div><label>Dirección o referencia</label><input id="lugarDireccion" placeholder="Calle, barrio o referencia"></div><div class="full"><label>Detalles (opcional)</label><textarea id="lugarNotas"></textarea></div></div>
- <div class="toolbar" style="margin-top:12px"><button>Guardar lugar</button><button type="button" class="secondary hidden" id="lugarCancel">Cancelar</button></div></form></div>
- <div class="panel"><div class="topline"><h2>Lugares de encuentro registrados</h2><input class="search" id="lugarSearch" placeholder="Buscar lugar…"></div><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Dirección / referencia</th><th>Detalles</th><th>Acciones</th></tr></thead><tbody id="lugarRows"></tbody></table></div></div>
-</section>
-
-<section id="view-territorios" class="view hidden">
- <div class="form-pair">
-  <div class="panel no-print"><h2 id="terrTitle">Registrar territorio</h2><form id="terrForm"><input type="hidden" id="terrId"><div class="grid">
-  <div><label>Número o código *</label><input id="terrCodigo" required placeholder="Ej. 01"></div><div><label>Nombre o zona *</label><input id="terrNombre" required placeholder="Ej. Centro"></div><div class="full"><label>Descripción / referencia</label><textarea id="terrNotas"></textarea></div></div>
-  <div class="toolbar" style="margin-top:12px"><button>Guardar territorio</button><button type="button" class="secondary hidden" id="terrCancel">Cancelar</button></div></form></div>
-  <div class="panel no-print"><h2 id="closureTitle">Cierre de territorio</h2><form id="closureForm"><input type="hidden" id="closureId"><div class="grid">
-  <div><label for="closureCode">Número o código *</label><input id="closureCode" required list="closureTerritoryOptions" placeholder="Escribe o selecciona el código"><datalist id="closureTerritoryOptions"></datalist></div>
-  <div><label for="closureConductor">Conductor</label><input id="closureConductor" list="closureConductorOptions" placeholder="Selecciona o escribe un conductor"><datalist id="closureConductorOptions"></datalist></div>
-  <div class="full"><label for="closureDate">Fecha de cierre</label><input id="closureDate" type="date"></div>
-  </div><div class="toolbar" style="margin-top:12px"><button type="submit" id="closureSave">Registrar cierre</button><button type="button" class="secondary hidden" id="closureCancel">Cancelar edición</button><button type="reset" class="secondary" id="closureClear">Limpiar</button></div></form></div>
- </div>
- <div class="panel"><div class="topline"><h2>Territorios registrados</h2><input class="search" id="terrSearch" placeholder="Buscar territorio…"></div><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre / zona</th><th>Descripción</th><th>Acciones</th></tr></thead><tbody id="terrRows"></tbody></table></div></div>
- <div class="panel"><div class="topline"><div><h2>Territorios cerrados</h2><div class="muted" id="closureCount"></div></div><input class="search" id="closureSearch" placeholder="Buscar cierre…"></div><div class="table-wrap"><table><thead><tr><th>Número o código</th><th>Conductor</th><th>Fecha de cierre</th><th>Acciones</th></tr></thead><tbody id="closureRows"></tbody></table></div></div>
-</section>
-<section id="view-resumen" class="view hidden">
- <div class="panel no-print">
-  <div class="topline"><div><h2>Resumen anual de territorios</h2><div class="muted">Consulta la programación guardada en “Programación del servicio del campo” y los registros de “Territorios cerrados”.</div></div></div>
-  <div class="toolbar">
-   <label for="summaryYear" style="margin:0">Año:</label>
-   <input id="summaryYear" type="number" min="2000" max="2100" step="1" style="max-width:130px">
-   <button id="summaryRefresh">Actualizar resumen</button>
-   <button id="summaryExport" class="secondary">Exportar resumen CSV</button>
-   <button class="green" onclick="window.print()">Imprimir resumen</button>
-  </div>
- </div>
- <div class="panel">
-  <div class="topline"><div><h2 id="summaryHeading">Resumen anual</h2><div class="muted" id="summaryInfo"></div></div><input class="search no-print" id="summarySearch" placeholder="Buscar código o conductor…"></div>
-  <div class="table-wrap"><table><thead><tr><th>Año</th><th>Código</th><th>Conductores</th><th>Fechas de asignación</th><th>Fecha de cierre</th></tr></thead><tbody id="summaryRows"></tbody></table></div>
-  <p class="muted no-print" style="margin-top:10px">Las fechas de asignación y los conductores se leen directamente de “Programación del servicio del campo”. Las fechas de cierre y sus conductores se leen de “Territorios cerrados”. Ambos registros se relacionan mediante el código del territorio.</p>
- </div>
-</section>
-
-<section id="view-formato" class="view hidden">
- <div class="panel no-print"><div class="topline"><div><h2>Formato para cartelera</h2><div class="muted">Genera una tabla desde las actividades y personalízala antes de imprimir.</div></div></div>
- <div class="toolbar"><label for="formatMonth" style="margin:0">Mes de programación:</label><input id="formatMonth" type="month" style="max-width:180px"><button id="generateFormat">Actualizar desde actividades</button><button class="secondary" id="addFormatRow">Agregar fila</button><button class="secondary" id="addFormatCol">Agregar columna</button><button class="green" onclick="window.print()">Imprimir cartelera</button></div>
- <p class="muted">Al actualizar, las filas se regeneran desde los registros de actividades. Las ediciones manuales se conservan hasta que vuelvas a actualizar.</p></div>
- <div class="panel">
-  <div class="format-congregation no-print"><div><label for="congregationName">Nombre de la congregación</label><input id="congregationName" placeholder="Escribe el nombre de la congregación"></div><div><label for="congregationNumber">Número de congregación</label><input id="congregationNumber" placeholder="Escribe el número de congregación"></div></div>
-  <div class="format-congregation-print"><div id="congregationNamePrint"></div><div id="congregationNumberPrint"></div></div>
-  <div class="topline"><h2 id="formatHeading">Programación del servicio del campo</h2><div class="muted no-print" id="formatInfo"></div></div>
- <div class="table-wrap"><table class="format-table"><thead id="formatHead"></thead><tbody id="formatBody"></tbody></table></div></div>
-</section>
-
-<section id="view-registroAsignacion" class="view hidden">
- <div class="panel no-print">
-  <div class="topline"><div><h2>Registro de asignación de territorio</h2><div class="muted">Formulario S-13: registro anual de asignaciones y finalización de territorios.</div></div></div>
-  <div class="toolbar">
-   <label for="registerYear" style="margin:0">Año de servicio:</label>
-   <input id="registerYear" type="number" min="2000" max="2100" step="1" style="max-width:130px">
-   <button id="registerRefresh" class="secondary">Actualizar territorios</button>
-   <button id="registerExport" class="secondary">Exportar CSV</button>
-   <button class="green" onclick="window.print()">Imprimir formulario</button>
-  </div>
-  <p class="muted" style="margin-top:10px">Diseño adaptado al formulario S-13. Cada bloque muestra el nombre del conductor/publicador en una celda combinada y debajo las dos fechas, igual al ejemplo adjunto. Se actualiza con los registros del Resumen anual. Se muestran 20 territorios por página.</p>
- </div>
- <div class="panel">
-  <div class="register-title">REGISTRO DE ASIGNACIÓN DE TERRITORIO</div>
-  <div class="register-year">Año de Servicio&nbsp;&nbsp; <span id="registerYearLabel">2026</span></div>
-  <div class="table-wrap" style="border:0;border-radius:0">
-   <table class="register-table">
-    <colgroup><col style="width:7%"><col style="width:9%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%"></colgroup>
-    <thead>
-     <tr><th rowspan="2">Núm.<br>de terr.</th><th rowspan="2">Última fecha<br>en que se<br>completó*</th>
-      <th colspan="2">Asignado a</th><th colspan="2">Asignado a</th><th colspan="2">Asignado a</th><th colspan="2">Asignado a</th></tr>
-     <tr><th>Fecha en que<br>se asignó</th><th>Fecha en que<br>se completó</th><th>Fecha en que<br>se asignó</th><th>Fecha en que<br>se completó</th><th>Fecha en que<br>se asignó</th><th>Fecha en que<br>se completó</th><th>Fecha en que<br>se asignó</th><th>Fecha en que<br>se completó</th></tr>
-    </thead>
-    <tbody id="registerRows"></tbody>
-   </table>
-  </div>
-  <p class="register-note">*Cuando comience una nueva página, anote en esta columna la última fecha en que los territorios se completaron. Las fechas se sincronizan con las asignaciones y cierres del Resumen anual.</p>
-  <div class="register-code">S-13 1/22 <span style="float:right">1</span></div>
- </div>
-</section>
-
-<section id="view-copias" class="view hidden">
- <div class="panel"><h2>Exportar programación y registros</h2><p class="muted">Los archivos CSV se pueden abrir con Microsoft Excel.</p><div class="toolbar"><button id="exportActivities" class="green">Exportar actividades CSV</button><button id="exportCatalogs" class="secondary">Exportar registros CSV</button></div></div>
- <div class="panel"><h2>Copias de seguridad</h2><p class="muted">La copia JSON contiene actividades, publicadores, lugares, territorios, y el formato de cartelera.</p><div class="toolbar"><button id="backup" class="green">Descargar copia JSON</button><label class="file-label" for="restore">Restaurar copia JSON</label><input class="hidden" type="file" id="restore" accept=".json,application/json"></div></div>
- <div class="panel"><h2>Almacenamiento local</h2><p class="muted">Los datos se guardan en este navegador y dispositivo. GitHub Pages publica la aplicación, pero no recibe ni sincroniza los registros. El archivo abierto localmente y la dirección de GitHub Pages tienen almacenamientos separados. Antes de limpiar el navegador o cambiar de instalación, descarga una copia JSON.</p></div>
-</section>
+</div>
 </main>
-<footer>Servicio del Campo · Aplicación independiente · Datos guardados localmente · Sin Firebase</footer><div id="toast" role="status" aria-live="polite"></div>
+<footer>Herramienta personal de organización. Verifica todas las asignaciones y los datos con el material semanal oficial.</footer>
 <script>
-"use strict";
-const KEY="servicioDelCampo_local_v1", FORMAT_KEY="servicioDelCampo_formato_v1";
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+const KEY='vidaMinisterio_app_v1';
+const defaults=[
+ ['TESOROS DE LA BIBLIA','Discurso','10 min'],['TESOROS DE LA BIBLIA','Busquemos perlas escondidas','10 min'],['TESOROS DE LA BIBLIA','Lectura de la Biblia','4 min'],
+ ['SEAMOS MEJORES MAESTROS','Primera conversación','3 min'],['SEAMOS MEJORES MAESTROS','Revisita','4 min'],['SEAMOS MEJORES MAESTROS','Curso bíblico','5 min'],
+ ['NUESTRA VIDA CRISTIANA','Necesidades de la congregación','15 min'],['NUESTRA VIDA CRISTIANA','Estudio bíblico de la congregación','30 min']
+];
+let parts=[],view='official';
 const $=id=>document.getElementById(id);
-const uid=()=>window.crypto?.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
-const state={activities:read(KEY,[]),publicadores:read(KEY+"_publicadores",[]),lugares:read(KEY+"_lugares",[]),territorios:read(KEY+"_territorios",[]),territoryClosures:read(KEY+"_cierres_territorio",[]),format:read(FORMAT_KEY,null),territoryAssignmentRegister:read(KEY+"_registro_asignacion_territorio",[])};
-function read(k,fallback){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fallback}catch(e){return fallback}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state.activities));localStorage.setItem(KEY+"_publicadores",JSON.stringify(state.publicadores));localStorage.setItem(KEY+"_lugares",JSON.stringify(state.lugares));localStorage.setItem(KEY+"_territorios",JSON.stringify(state.territorios));localStorage.setItem(KEY+"_cierres_territorio",JSON.stringify(state.territoryClosures));localStorage.setItem(KEY+"_registro_asignacion_territorio",JSON.stringify(state.territoryAssignmentRegister||[]));localStorage.setItem(FORMAT_KEY,JSON.stringify(state.format));$("saveStatus").textContent="Guardado local"}catch(e){$("saveStatus").textContent="Error al guardar";notify("No se pudo guardar. Descarga una copia de seguridad.")}}
-function notify(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.style.display="none",3000)}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function dateFmt(v){if(!v)return "—";const p=v.split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v}
-function sortByDate(a,b){return (a.fecha||"").localeCompare(b.fecha||"")||(a.hora||"").localeCompare(b.hora||"")}
-function setOptions(id,arr,formatter=x=>x){$(id).innerHTML=[...new Set(arr.map(formatter).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")).map(x=>`<option value="${esc(x)}"></option>`).join("")}
-function refreshOptions(){
- setOptions("territorioOptions",state.territorios,x=>`${x.codigo} - ${x.nombre}`);
- setOptions("codigoActividadOptions",state.territorios,x=>x.codigo);
- setOptions("lugarOptions",state.lugares,x=>x.direccion?`${x.nombre} — ${x.direccion}`:x.nombre);
- setOptions("conductorOptions",state.publicadores.filter(x=>x.puedeConducir==="si"),x=>x.nombre);
- setOptions("closureTerritoryOptions",state.territorios,x=>x.codigo);
- setOptions("closureConductorOptions",state.publicadores.filter(x=>x.puedeConducir==="si"),x=>x.nombre);
- setOptions("horaOptions",state.activities,x=>x.hora);
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{congregation:{},programs:[]}}catch{return {congregation:{},programs:[]}}}
+let db=load();db.publishers=db.publishers||[];
+function persist(){localStorage.setItem(KEY,JSON.stringify(db))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showTab(id){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='tablero'&&typeof renderBoard==='function')renderBoard()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function addPart(data={section:'',title:'',duration:'',student:'',assistant:'',notes:''}){parts.push({...data,id:crypto.randomUUID()});renderParts()}
+function renderParts(){
+ $('parts').innerHTML=parts.map((p,i)=>`<div class="part" data-id="${p.id}">
+ <div class="part-top"><span class="part-title">Parte ${i+1}</span><button class="btn danger no-print" data-remove="${p.id}">Eliminar</button></div>
+ <label>Sección</label><input data-field="section" value="${esc(p.section)}" placeholder="Ej.: TESOROS DE LA BIBLIA">
+ <label>Título / asignación</label><input data-field="title" value="${esc(p.title)}">
+ <div class="row"><div><label>Duración</label><input data-field="duration" value="${esc(p.duration)}" placeholder="5 min"></div><div><label>Estudiante / participante</label><input data-field="student" list="publisherNames" value="${esc(p.student)}"></div></div>
+ <label>Ayudante (si corresponde)</label><input data-field="assistant" value="${esc(p.assistant)}">
+ <label>Referencia / notas</label><textarea data-field="notes">${esc(p.notes)}</textarea></div>`).join('');
+ $('parts').querySelectorAll('[data-field]').forEach(el=>el.oninput=()=>{let card=el.closest('.part'),p=parts.find(x=>x.id===card.dataset.id);p[el.dataset.field]=el.value});
+ $('parts').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{parts=parts.filter(p=>p.id!==b.dataset.remove);renderParts()});
 }
-function switchView(v){document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));$("view-"+v).classList.remove("hidden");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===v));if(v==="formato")renderFormat();if(v==="actividades")renderActivities();if(v==="resumen")renderSummary();if(v==="registroAsignacion"){$("registerYear").value=summaryYear();renderTerritoryAssignmentRegister()}}
-$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)switchView(b.dataset.view)});
-
-// Actividades
-function resetActivity(){$("activityForm").reset();$("activityId").value="";$("activityTitle").textContent="Agregar actividad";$("activitySave").textContent="Guardar actividad";$("activityCancel").classList.add("hidden")}
-$("activityForm").addEventListener("submit",e=>{e.preventDefault();const d={fecha:$("fecha").value,codigo:$("codigoActividad").value.trim(),hora:$("hora").value.trim(),conductor:$("conductor").value.trim(),territorio:$("territorio").value.trim(),punto:$("punto").value.trim(),observaciones:$("observaciones").value.trim()};if(!d.fecha||!d.codigo||!d.hora||!d.conductor||!d.territorio||!d.punto){notify("Completa todos los campos obligatorios.");return}const id=$("activityId").value;if(id){const i=state.activities.findIndex(x=>x.id===id);if(i>=0)state.activities[i]={...state.activities[i],...d};notify("Actividad actualizada.")}else{state.activities.push({id:uid(),...d,creado:new Date().toISOString()});notify("Actividad guardada.")}save();resetActivity();renderActivities();refreshOptions();if(!$("view-resumen").classList.contains("hidden"))renderSummary()});
-$("activityCancel").onclick=resetActivity;$("activityClear").onclick=()=>setTimeout(resetActivity,0);
-function renderActivities(){const q=$("activitySearch").value.toLocaleLowerCase("es"),m=$("activityMonth").value;const arr=[...state.activities].sort(sortByDate).filter(x=>(!m||(x.fecha||"").startsWith(m))&&(!q||[x.fecha,x.codigo,x.hora,x.conductor,x.territorio,x.punto,x.observaciones].join(" ").toLocaleLowerCase("es").includes(q)));$("activityCount").textContent=`${arr.length} actividades visibles · ${state.activities.length} en total`;$("activityRows").innerHTML=arr.length?arr.map(x=>`<tr><td>${esc(dateFmt(x.fecha))}</td><td><b>${esc(x.codigo||"—")}</b></td><td>${esc(x.hora)}</td><td><b>${esc(x.conductor)}</b></td><td>${esc(x.territorio)}</td><td>${esc(x.punto)}</td><td class="no-print"><div class="actions"><button class="small secondary" data-act="edit" data-id="${esc(x.id)}">Editar</button><button class="small danger" data-act="del" data-id="${esc(x.id)}">Eliminar</button></div></td></tr>`).join(""):`<tr><td class="empty" colspan="7">No hay actividades registradas.</td></tr>`}
-$("activityRows").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const x=state.activities.find(r=>r.id===b.dataset.id);if(!x)return;if(b.dataset.act==="edit"){$("activityId").value=x.id;$("fecha").value=x.fecha||"";$("codigoActividad").value=x.codigo||"";["hora","conductor","territorio","punto","observaciones"].forEach(k=>$(k).value=x[k]||"");$("activityTitle").textContent="Editar actividad";$("activitySave").textContent="Guardar cambios";$("activityCancel").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}else if(confirm("¿Eliminar esta actividad?")){state.activities=state.activities.filter(r=>r.id!==x.id);save();renderActivities();notify("Actividad eliminada.")}};
-$("activitySearch").oninput=renderActivities;$("activityMonth").onchange=renderActivities;$("activityAll").onclick=()=>{$("activityMonth").value="";$("activitySearch").value="";renderActivities()};
-
-// Catálogos reutilizables
-const catalogs={
- publicadores:{items:"publicadores",form:"pubForm",fields:["pubNombre","pubTelefono","pubConductor","pubNotas"],search:"pubSearch",rows:"pubRows",cancel:"pubCancel",title:"pubTitle",map:v=>({nombre:v[0],telefono:v[1],puedeConducir:v[2],notas:v[3]}),values:x=>[x.nombre,x.telefono,x.puedeConducir||"no",x.notas],labels:["Nombre","Teléfono","¿Puede ser conductor?","Observaciones"]},
- lugares:{items:"lugares",form:"lugarForm",fields:["lugarNombre","lugarDireccion","lugarNotas"],search:"lugarSearch",rows:"lugarRows",cancel:"lugarCancel",title:"lugarTitle",map:v=>({nombre:v[0],direccion:v[1],notas:v[2]}),values:x=>[x.nombre,x.direccion,x.notas],labels:["Nombre","Dirección / referencia","Detalles"]},
- territorios:{items:"territorios",form:"terrForm",fields:["terrCodigo","terrNombre","terrNotas"],search:"terrSearch",rows:"terrRows",cancel:"terrCancel",title:"terrTitle",map:v=>({codigo:v[0],nombre:v[1],notas:v[2]}),values:x=>[x.codigo,x.nombre,x.notas],labels:["Código","Nombre / zona","Descripción"]}
-};
-function renderCatalog(key){const c=catalogs[key],q=$(c.search).value.toLocaleLowerCase("es"),arr=state[c.items].filter(x=>c.values(x).join(" ").toLocaleLowerCase("es").includes(q));$(c.rows).innerHTML=arr.length?arr.map(x=>`<tr>${c.values(x).map((v,i)=>`<td>${esc(key==="publicadores"&&i===2?(v==="si"?"Sí":"No"):(v||"—"))}</td>`).join("")}<td><div class="actions"><button class="small secondary" data-cat="${key}" data-op="edit" data-id="${esc(x.id)}">Editar</button><button class="small danger" data-cat="${key}" data-op="del" data-id="${esc(x.id)}">Eliminar</button></div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No hay registros.</td></tr>`}
-function resetCatalog(key){const c=catalogs[key];$(c.form).reset();$(c.fields[0].replace(/Nombre|Codigo|Telefono/,"Id")).value="";$(c.cancel).classList.add("hidden");$(c.title).textContent=({publicadores:"Registrar publicador",lugares:"Registrar lugar de encuentro",territorios:"Registrar territorio",conductores:"Registrar conductor"})[key]}
-Object.entries(catalogs).forEach(([key,c])=>{
- $(c.form).addEventListener("submit",e=>{e.preventDefault();const vals=c.fields.map(id=>$(id).value.trim());if(!vals[0]||(key==="territorios"&&!vals[1])){notify("Completa los campos obligatorios.");return}const id=$(c.form).querySelector('input[type="hidden"]').value;const data=c.map(vals);if(id){const i=state[c.items].findIndex(x=>x.id===id);if(i>=0)state[c.items][i]={...state[c.items][i],...data};notify("Registro actualizado.")}else{state[c.items].push({id:uid(),...data});notify("Registro guardado.")}$(c.form).reset();$(c.form).querySelector('input[type="hidden"]').value="";$(c.cancel).classList.add("hidden");save();renderCatalog(key);refreshOptions()});
- $(c.search).oninput=()=>renderCatalog(key);
- $(c.cancel).onclick=()=>{ $(c.form).reset();$(c.form).querySelector('input[type="hidden"]').value="";$(c.cancel).classList.add("hidden") };
- $(c.rows).addEventListener("click",e=>{const b=e.target.closest("[data-op]");if(!b)return;const item=state[c.items].find(x=>x.id===b.dataset.id);if(!item)return;if(b.dataset.op==="edit"){const vals=c.values(item);c.fields.forEach((id,i)=>$(id).value=vals[i]||"");$(c.form).querySelector('input[type="hidden"]').value=item.id;$(c.cancel).classList.remove("hidden");$(c.title).textContent="Editar registro"}else if(confirm("¿Eliminar este registro?")){state[c.items]=state[c.items].filter(x=>x.id!==item.id);save();renderCatalog(key);refreshOptions();notify("Registro eliminado.")}});
-});
-
-// Cierre de territorio: registro independiente vinculado por número o código
-function resetClosure(){$("closureForm").reset();$("closureId").value="";$("closureTitle").textContent="Cierre de territorio";$("closureSave").textContent="Registrar cierre";$("closureCancel").classList.add("hidden")}
-function renderClosures(){const q=$("closureSearch").value.toLocaleLowerCase("es"),arr=[...state.territoryClosures].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));const filtered=arr.filter(x=>[x.codigo,x.conductor,x.fecha].join(" ").toLocaleLowerCase("es").includes(q));$("closureCount").textContent=`${filtered.length} cierres registrados`;$("closureRows").innerHTML=filtered.length?filtered.map(x=>`<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.conductor||"—")}</td><td>${esc(dateFmt(x.fecha))}</td><td><div class="actions"><button class="small secondary" data-closure="edit" data-id="${esc(x.id)}">Editar</button><button class="small danger" data-closure="del" data-id="${esc(x.id)}">Eliminar</button></div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">No hay cierres registrados.</td></tr>`}
-$("closureForm").addEventListener("submit",e=>{e.preventDefault();const data={codigo:$("closureCode").value.trim(),conductor:$("closureConductor").value.trim(),fecha:$("closureDate").value};if(!data.codigo){notify("Ingresa el número o código del territorio.");return}const id=$("closureId").value;if(id){const i=state.territoryClosures.findIndex(x=>x.id===id);if(i>=0)state.territoryClosures[i]={...state.territoryClosures[i],...data};notify("Cierre actualizado.")}else{state.territoryClosures.push({id:uid(),...data,creado:new Date().toISOString()});notify("Cierre de territorio registrado.")}save();resetClosure();renderClosures();if(!$("view-resumen").classList.contains("hidden"))renderSummary()});
-$("closureCancel").onclick=resetClosure;$("closureClear").onclick=()=>setTimeout(resetClosure,0);$("closureSearch").oninput=renderClosures;$("closureRows").addEventListener("click",e=>{const b=e.target.closest("[data-closure]");if(!b)return;const x=state.territoryClosures.find(r=>r.id===b.dataset.id);if(!x)return;if(b.dataset.closure==="edit"){$("closureId").value=x.id;$("closureCode").value=x.codigo||"";$("closureConductor").value=x.conductor||"";$("closureDate").value=x.fecha||"";$("closureTitle").textContent="Editar cierre de territorio";$ ("closureSave").textContent="Guardar cambios";$ ("closureCancel").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}else if(confirm("¿Eliminar este registro de cierre?")){state.territoryClosures=state.territoryClosures.filter(r=>r.id!==x.id);save();renderClosures();notify("Cierre eliminado.")}});
-
-// Resumen anual: fechas de asignación derivadas de actividades y fechas de cierre registradas
-function summaryYear(){const y=parseInt($("summaryYear").value,10);return Number.isFinite(y)?String(y):String(new Date().getFullYear())}
-function normalizeTerritoryText(value){
- return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").trim();
+$('addPart').onclick=()=>addPart();
+let jwWeeks=[],selectedWeek=null;
+const JWPUB_MASK='11cbb5587e32846d4c26790c633da289f66fe5842a3a585ce1bc3a294af5ada7';
+function bytesFromHex(hex){return new Uint8Array(hex.match(/.{2}/g).map(x=>parseInt(x,16)))}
+function concatBytes(a,b){const out=new Uint8Array(a.length+b.length);out.set(a);out.set(b,a.length);return out}
+async function sha256(data){return new Uint8Array(await crypto.subtle.digest('SHA-256',data))}
+async function decryptJwContent(blob,key,iv){
+ const cryptoKey=await crypto.subtle.importKey('raw',key,{name:'AES-CBC'},false,['decrypt']);
+ const decrypted=await crypto.subtle.decrypt({name:'AES-CBC',iv},cryptoKey,blob);
+ if(!('DecompressionStream' in window))throw new Error('Este navegador no permite descomprimir el contenido JWPUB. Usa una versión reciente de Chrome o Edge.');
+ const stream=new Blob([decrypted]).stream().pipeThrough(new DecompressionStream('deflate'));
+ return await new Response(stream).text();
 }
-function territoryAppears(activityText,territory){
- const text=normalizeTerritoryText(activityText);
- const candidates=[territory.codigo,territory.nombre].map(normalizeTerritoryText).filter(Boolean);
- return candidates.some(term=>{
-  // Match code/name as a whole token, allowing multiple territories separated by commas, slashes, semicolons or spaces.
-  const escaped=term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  return new RegExp("(^|[^a-z0-9])"+escaped+"(?=$|[^a-z0-9])","i").test(text);
- });
+function htmlToText(html){const spaced=String(html).replace(/<(?:br|\/p|\/div|\/h[1-6]|\/li|\/section|\/header|\/article|\/blockquote|\/tr|\/td)\b[^>]*>/gi,' ').replace(/<[^>]+>/g,' ');const doc=new DOMParser().parseFromString(spaced,'text/html');return (doc.body?.textContent||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\s+/g,' ').trim()}
+function detectSection(text,pos){const markers=[['TESOROS DE LA BIBLIA','TESOROS DE LA BIBLIA'],['SEAMOS MEJORES MAESTROS','SEAMOS MEJORES MAESTROS'],['NUESTRA VIDA CRISTIANA','NUESTRA VIDA CRISTIANA']];let current='';for(const [marker,name] of markers){const i=text.indexOf(marker);if(i>=0&&i<=pos&&i>=(current?text.lastIndexOf(current):0))current=name}return current||'NUESTRA VIDA CRISTIANA'}
+function parseJwWeek(week){
+ const text=week.text.replace(/\u00a0/g,' ');
+ const re=/(?:^|\s)([1-9])\.\s*([\s\S]{1,320}?)\s*\(\s*(\d{1,2})\s*mins?\.?\s*\)/gi;
+ let m;const found=[],seen=new Set();
+ while((m=re.exec(text))!==null){
+  const num=Number(m[1]);
+  let title=m[2].replace(/\s+/g,' ').trim();
+  title=title.replace(/^(?:Canción\s+\d+\s+y\s+oración\s+)?/i,'');
+  title=title.replace(/^\d{4}\s*[|—-]\s*/,'').trim();
+  title=title.replace(/\s+(?:DE CASA EN CASA|PREDICACIÓN INFORMAL|PREDICACIÓN PÚBLICA|ANÁLISIS CON EL AUDITORIO|ESCENIFICACIÓN|DISCURSO\.).*$/i,'').trim();
+  if(!title||/^(?:PALABRAS DE INTRODUCCIÓN|PALABRAS DE CONCLUSIÓN|CANCIÓN|ORACIÓN)/i.test(title))continue;
+  const section=num<=3?'TESOROS DE LA BIBLIA':num<=7?'SEAMOS MEJORES MAESTROS':'NUESTRA VIDA CRISTIANA';
+  const key=num+'|'+title.toLowerCase();if(seen.has(key))continue;seen.add(key);
+  found.push({section,title,duration:m[3]+' min',student:'',assistant:'',notes:''});
+ }
+ return found;
 }
-function summaryDateYear(value){
- const s=String(value||"").trim();
- let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
- if(m)return m[1];
- m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
- if(m)return m[3];
- m=s.match(/\b(20\d{2})\b/);
- return m?m[1]:"";
-}
-function splitSummaryValues(value){
- return String(value||"").split(/\\n|[\n;|,]+/).map(x=>x.trim()).filter(Boolean);
-}
-function summaryCodeMatches(value,code){
- const target=normalizeTerritoryText(code);
- return splitSummaryValues(value).some(x=>normalizeTerritoryText(x)===target);
-}
-function sameSummaryDate(a,b){
- return summaryDateYear(a)!=="" && summaryDateYear(a)===summaryDateYear(b) &&
- normalizeTerritoryText(a)===normalizeTerritoryText(b);
-}
-function linkedActivityCodes(programRow){
- // Puente de compatibilidad: las filas antiguas de programación no guardaban el código oculto.
- // Se enlazan con las actividades originales por fecha, punto de encuentro y texto del territorio.
- const matches=(Array.isArray(state.activities)?state.activities:[]).filter(a=>{
-  if(!sameSummaryDate(dateFmt(a.fecha),programRow.fecha))return false;
-  const samePoint=normalizeTerritoryText(a.punto)===normalizeTerritoryText(programRow.punto);
-  const sameTerritory=territoryAppears(programRow.territorio,{codigo:a.codigo,nombre:a.territorio});
-  return samePoint && sameTerritory;
- });
- return [...new Set(matches.map(a=>String(a.codigo||"").trim()).filter(Boolean))];
-}
-function getSummaryRows(){
- const year=summaryYear();
- // Fuente correcta: la tabla “Programación del servicio del campo”
- // corresponde a state.activities, no al formato de cartelera state.format.
- const programRows=Array.isArray(state.activities)?state.activities:[];
- const closureRows=Array.isArray(state.territoryClosures)?state.territoryClosures:[];
- const byCode=new Map();
- const addCode=(code,nombre="")=>{
-  const display=String(code??"").trim(),key=normalizeTerritoryText(display);
-  if(!key)return;
-  if(!byCode.has(key))byCode.set(key,{codigo:display,nombre:nombre||""});
-  else if(nombre&&!byCode.get(key).nombre)byCode.get(key).nombre=nombre;
- };
- (Array.isArray(state.territorios)?state.territorios:[]).forEach(t=>addCode(t.codigo,t.nombre));
- programRows.forEach(r=>{
-  if(summaryDateYear(r.fecha)===year)addCode(r.codigo);
- });
- closureRows.forEach(r=>{
-  if(summaryDateYear(r.fecha)===year)addCode(r.codigo);
- });
- return [...byCode.values()].map(t=>{
-  const assignmentsRows=programRows.filter(r=>
-   summaryDateYear(r.fecha)===year &&
-   normalizeTerritoryText(r.codigo)===normalizeTerritoryText(t.codigo)
-  );
-  const closureRecords=closureRows.filter(r=>
-   summaryDateYear(r.fecha)===year &&
-   normalizeTerritoryText(r.codigo)===normalizeTerritoryText(t.codigo)
-  );
-  const assignments=[...new Set(assignmentsRows.map(r=>r.fecha).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
-  const closures=[...new Set(closureRecords.map(r=>r.fecha).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
-  const conductores=[...new Set([
-   ...assignmentsRows.map(r=>String(r.conductor||"").trim()),
-   ...closureRecords.map(r=>String(r.conductor||"").trim())
-  ].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
-  return {anio:year,codigo:t.codigo,nombre:t.nombre,conductores,asignaciones:assignments,cierres:closures};
- }).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),"es",{numeric:true}));
-}
-function renderSummary(){
- const year=summaryYear(),q=normalizeTerritoryText($("summarySearch").value);
- const all=getSummaryRows(),rows=all.filter(r=>normalizeTerritoryText([r.anio,r.codigo,r.nombre,r.conductores.join(" "),r.asignaciones.map(dateFmt).join(" "),r.cierres.map(dateFmt).join(" ")].join(" ")).includes(q));
- $("summaryHeading").textContent="Resumen de territorios — "+year;
- $("summaryInfo").textContent=`${rows.length} territorios visibles · ${all.reduce((n,r)=>n+r.asignaciones.length,0)} fechas de asignación · ${all.reduce((n,r)=>n+r.cierres.length,0)} cierres en el año`;
- $("summaryRows").innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.anio)}</td><td><b>${esc(r.codigo)}</b>${r.nombre?`<div class="muted">${esc(r.nombre)}</div>`:""}</td><td>${r.conductores.length?r.conductores.map(esc).join("<br>"):"—"}</td><td>${r.asignaciones.length?r.asignaciones.map(dateFmt).map(esc).join("<br>"):"—"}</td><td>${r.cierres.length?r.cierres.map(dateFmt).map(esc).join("<br>"):"—"}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">No hay filas de programación ni cierres con territorios identificables para ${esc(year)}. Comprueba que exista programación guardada para ese año o registros en “Territorios cerrados”.</td></tr>`;
-}
-$("summaryYear").value=String(new Date().getFullYear());
-$("summaryRefresh").onclick=()=>{
+$('readJwpub').onclick=async()=>{
+ const file=$('jwpubFile').files[0];if(!file){$('status').textContent='Selecciona primero un archivo .jwpub.';return}
+ $('status').textContent='Abriendo el archivo JWPUB...';$('weekPickerWrap').classList.add('hidden');$('pubInfo').textContent='';$('rawText').value='';jwWeeks=[];
  try{
-  // No reemplazar datos ya cargados/restaurados en memoria con listas vacías antiguas.
-  // Una lista vacía en localStorage no debe borrar una lista con registros en state.
-  const readLatest=(key,fallback)=>{
-   const raw=localStorage.getItem(key);
-   if(raw===null)return fallback;
-   const parsed=JSON.parse(raw);
-   if(!Array.isArray(parsed))return fallback;
-   return parsed.length>0 || fallback.length===0 ? parsed : fallback;
-  };
-  state.activities=readLatest(KEY,state.activities);
-  state.territorios=readLatest(KEY+"_territorios",state.territorios);
-  state.territoryClosures=readLatest(KEY+"_cierres_territorio",state.territoryClosures);
-  // Persistir la fuente válida que se está usando para que la próxima carga
-  // y las demás pantallas consulten exactamente los mismos registros.
-  save();
-  renderSummary();
-  notify(`Resumen actualizado: ${state.activities.length} asignaciones, ${state.territorios.length} territorios y ${state.territoryClosures.length} cierres leídos.`);
- }catch(err){renderSummary();notify("No se pudieron recargar los datos guardados; se muestra la información de esta página.")}
+  if(!window.JSZip||!window.initSqlJs)throw new Error('No se pudieron cargar las bibliotecas necesarias. Comprueba tu conexión a internet y vuelve a intentarlo.');
+  const outer=await JSZip.loadAsync(await file.arrayBuffer());const manifestFile=outer.file('manifest.json'),contentsFile=outer.file('contents');if(!manifestFile||!contentsFile)throw new Error('El archivo no tiene la estructura JWPUB esperada.');
+  const manifest=JSON.parse(await manifestFile.async('string'));const innerBytes=await contentsFile.async('uint8array');const inner=await JSZip.loadAsync(innerBytes);
+  const dbName=manifest.publication?.fileName;if(!dbName||!inner.file(dbName))throw new Error('No se encontró la base de datos indicada en manifest.json.');
+  const SQL=await initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+f});const database=new SQL.Database(await inner.file(dbName).async('uint8array'));
+  const pub=database.exec('SELECT MepsLanguageIndex, Symbol, Year, IssueTagNumber, Title FROM Publication LIMIT 1');if(!pub.length||!pub[0].values.length)throw new Error('No se encontró la información de la publicación.');
+  const [lang,symbol,year,issueTag,pubTitle]=pub[0].values[0];const card=`${lang}_${symbol}_${year}${issueTag&&String(issueTag)!=='0'?'_'+issueTag:''}`;
+  const digest=await sha256(new TextEncoder().encode(card));const mask=bytesFromHex(JWPUB_MASK);const material=digest.map((v,i)=>v^mask[i]);const key=material.slice(0,16),iv=material.slice(16,32);
+  const docs=database.exec("SELECT DocumentId, Title, Subtitle, Content, Class FROM Document WHERE Content IS NOT NULL ORDER BY DocumentId");if(!docs.length)throw new Error('La base de datos no contiene documentos.');
+  const rows=docs[0].values;let decoded=0;
+  for(const row of rows){const [id,title,subtitle,content,cls]=row;if(!content||!title)continue;try{const html=await decryptJwContent(content,key,iv);const text=htmlToText(html);if(text) {decoded++;if(cls==='106'||/^\d{1,2}.*de\s+(marzo|abril|mayo)/i.test(title)){jwWeeks.push({id,title,subtitle:subtitle||'',text,html});}}}catch(err){if(cls==='106')throw new Error('No se pudo descifrar la semana «'+title+'»: '+err.message)}}
+  database.close();if(!jwWeeks.length)throw new Error('Se abrió la base de datos, pero no se encontraron documentos semanales con contenido legible.');
+  $('pubInfo').textContent=`Publicación: ${pubTitle}. Documentos descifrados: ${decoded}. Semanas disponibles: ${jwWeeks.length}.`;
+  $('weekPicker').innerHTML=jwWeeks.map((w,i)=>`<option value="${i}">${esc(w.title)}${w.subtitle?' · '+esc(w.subtitle):''}</option>`).join('');$('weekPickerWrap').classList.remove('hidden');selectedWeek=0;$('rawText').value=jwWeeks[0].text;$('status').textContent=`Lectura terminada. Se encontraron ${jwWeeks.length} semanas. Selecciona una y pulsa «Cargar esta semana».`;
+  $('weekPicker').onchange=()=>{$('rawText').value=jwWeeks[Number($('weekPicker').value)]?.text||''};
+ }catch(e){$('status').textContent='No se pudo importar el JWPUB: '+e.message}
 };
-$("summaryYear").addEventListener("change",renderSummary);
-$("summarySearch").addEventListener("input",renderSummary);
-$("summaryExport").onclick=()=>{
- const rows=getSummaryRows().map(r=>[r.anio,r.codigo,r.conductores.join(" | "),r.asignaciones.map(dateFmt).join(" | "),r.cierres.map(dateFmt).join(" | ")]);
- exportCsv(`resumen_territorios_${summaryYear()}.csv`,["Año","Código","Conductores","Fechas de asignación","Fecha de cierre"],rows);
+$('clearJwpub').onclick=()=>{$('jwpubFile').value='';$('rawText').value='';$('status').textContent='';$('pubInfo').textContent='';$('weekPickerWrap').classList.add('hidden');jwWeeks=[];selectedWeek=null};
+$('loadWeek').onclick=()=>{const i=Number($('weekPicker').value),week=jwWeeks[i];if(!week)return;const found=parseJwWeek(week);if(!found.length){alert('Se abrió la semana «'+week.title+'», pero no se detectaron asignaciones con duración. El texto se conserva arriba para revisar el formato.');return}parts=found.map(x=>({...x,id:crypto.randomUUID()}));renderParts();$('meetingDay').value=week.title;$('weekTheme').value=week.subtitle||'';showTab('programa');alert(`Se cargaron ${found.length} asignaciones de ${week.title}. Revisa las secciones, títulos y duraciones antes de guardar.`)};
+$('addPart').onclick=()=>addPart();
+$('saveCong').onclick=()=>{db.congregation={name:$('congName').value,number:$('congNumber').value,coordinator:$('coordinator').value};persist();alert('Datos de congregación guardados.')};
+$('saveProgram').onclick=()=>{const p={date:$('meetingDate').value,day:$('meetingDay').value,theme:$('weekTheme').value,meta:readPrintMeta(),parts};db.programs=db.programs||[];let i=db.programs.findIndex(x=>x.date===p.date&&p.date);if(i>=0)db.programs[i]=p;else db.programs.push(p);persist();alert('Programa guardado en este navegador.')};
+
+let editingPublisherId=null;
+function selectedPublisherFunctions(){
+ return [...document.querySelectorAll('[data-pub-function]:checked')].map(x=>x.value);
+}
+function setPublisherFunctions(values){
+ const list=Array.isArray(values)?values:String(values||'').split(',').map(x=>x.trim()).filter(Boolean);
+ document.querySelectorAll('[data-pub-function]').forEach(x=>x.checked=list.includes(x.value));
+}
+function clearPublisherForm(){
+ ['pubName','pubGroup','pubNotes','pubEditId'].forEach(id=>$(id).value='');
+ setPublisherFunctions([]);
+ editingPublisherId=null;$('savePublisher').textContent='Guardar publicador';
+}
+function renderPublishers(){
+ const q=($('pubSearch').value||'').trim().toLowerCase(),g=($('pubFilterGroup').value||'').trim().toLowerCase();
+ const arr=(db.publishers||[]).filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!g||(p.group||'').toLowerCase().includes(g))).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+ $('publisherList').innerHTML=arr.length?`<table class="board-table"><thead><tr><th>Publicador</th><th>Grupo</th><th>Funciones</th><th>Observaciones</th><th class="no-print">Acciones</th></tr></thead><tbody>${arr.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.group||'')}</td><td>${esc((Array.isArray(p.functions)?p.functions:String(p.functions||'').split(',').filter(Boolean)).join(', '))}</td><td>${esc(p.notes||'')}</td><td class="no-print"><button class="btn secondary" data-edit-pub="${p.id}">Editar</button> <button class="btn danger" data-del-pub="${p.id}">Eliminar</button></td></tr>`).join('')}</tbody></table>`:'<p class="hint">No hay publicadores registrados.</p>';
+ $('publisherList').querySelectorAll('[data-edit-pub]').forEach(b=>b.onclick=()=>{const p=db.publishers.find(x=>x.id===b.dataset.editPub);if(!p)return;$('pubName').value=p.name;$('pubGroup').value=p.group||'';setPublisherFunctions(p.functions);$('pubNotes').value=p.notes||'';$('pubEditId').value=p.id;editingPublisherId=p.id;$('savePublisher').textContent='Guardar cambios';window.scrollTo({top:0,behavior:'smooth'});});
+ $('publisherList').querySelectorAll('[data-del-pub]').forEach(b=>b.onclick=()=>{const p=db.publishers.find(x=>x.id===b.dataset.delPub);if(!p)return;if(confirm('¿Eliminar a '+p.name+' de la lista de publicadores?')){db.publishers=db.publishers.filter(x=>x.id!==p.id);persist();renderPublishers();refreshPublisherOptions();}});
+}
+function refreshPublisherOptions(){
+ $('publisherNames').innerHTML=(db.publishers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>`<option value="${esc(p.name)}">`).join('');
+}
+$('savePublisher').onclick=()=>{
+ const name=$('pubName').value.trim();if(!name){alert('Escribe el nombre del publicador.');$('pubName').focus();return;}
+ const item={id:editingPublisherId||crypto.randomUUID(),name,group:$('pubGroup').value.trim(),functions:selectedPublisherFunctions(),notes:$('pubNotes').value.trim()};
+ db.publishers=db.publishers||[];const i=db.publishers.findIndex(x=>x.id===item.id);if(i>=0)db.publishers[i]=item;else db.publishers.push(item);
+ persist();clearPublisherForm();renderPublishers();refreshPublisherOptions();alert('Publicador guardado correctamente.');
 };
+$('cancelPublisher').onclick=clearPublisherForm;
+$('pubSearch').oninput=renderPublishers;$('pubFilterGroup').oninput=renderPublishers;
+refreshPublisherOptions();renderPublishers();
 
-// Formato editable para cartelera
-const defaultCols=[{id:"fecha",title:"Fecha"},{id:"hora",title:"Hora(s)"},{id:"conductor",title:"Conductor(es)"},{id:"territorio",title:"Territorio(s)"},{id:"punto",title:"Lugar / punto de encuentro"}];
-function ensureFormat(){if(!state.format)state.format={columns:defaultCols.map(x=>({...x})),rows:[]};if(!state.format.columns?.length)state.format.columns=defaultCols.map(x=>({...x}));state.format.columns=state.format.columns.filter(c=>c.id!=="participantes");state.format.rows.forEach(r=>delete r.participantes);}
-function renderFormat(){ensureFormat();$("congregationName").value=state.format.congregationName||"";$("congregationNumber").value=state.format.congregationNumber||"";$("congregationNamePrint").textContent=state.format.congregationName||"";$("congregationNumberPrint").textContent=state.format.congregationNumber?("Congregación N.º "+state.format.congregationNumber):"";$("formatHeading").textContent=$("formatMonth").value?`Servicio del Campo — ${$("formatMonth").value}`:"Programación del servicio del campo";$("formatInfo").textContent=`${state.format.rows.length} filas`;$("formatHead").innerHTML=`<tr>${state.format.columns.map((c,i)=>`<th><div>${esc(c.title)} <span class="no-print"><button class="small secondary" data-col-edit="${i}">Renombrar</button> <button class="small danger" data-col-del="${i}">Quitar</button></span></div></th>`).join("")}<th class="no-print">Acciones</th></tr>`;$("formatBody").innerHTML=state.format.rows.length?state.format.rows.map((r,ri)=>`<tr>${state.format.columns.map(c=>`<td><input class="format-cell" data-row="${ri}" data-col="${esc(c.id)}" aria-label="${esc(c.title)}" value="${esc(r[c.id]||"")}"></td>`).join("")}<td class="no-print"><button class="small danger" data-row-del="${ri}">Eliminar</button></td></tr>`).join(""):`<tr><td class="empty" colspan="${state.format.columns.length+1}">No hay filas. Selecciona un mes y pulsa “Actualizar desde actividades”.</td></tr>`}
-$("formatHead").onclick=e=>{const edit=e.target.closest("[data-col-edit]"),del=e.target.closest("[data-col-del]");if(edit){const c=state.format.columns[+edit.dataset.col],v=prompt("Nuevo título de la columna:",c.title);if(v&&v.trim()){c.title=v.trim();save();renderFormat()}}if(del){const i=+del.dataset.col;if(state.format.columns.length<=1){notify("Debe quedar al menos una columna.");return}if(confirm("¿Quitar esta columna del formato?")){const c=state.format.columns.splice(i,1)[0];state.format.rows.forEach(r=>delete r[c.id]);save();renderFormat()}}};
-$("formatBody").addEventListener("input",e=>{const x=e.target.closest(".format-cell");if(!x)return;const r=state.format.rows[+x.dataset.row];r[x.dataset.col]=x.value;save();if(!$("view-resumen").classList.contains("hidden"))renderSummary()});
-$("formatBody").onclick=e=>{const b=e.target.closest("[data-row-del]");if(b&&confirm("¿Eliminar esta fila del formato?")){state.format.rows.splice(+b.dataset.row,1);save();renderFormat()}};
-$("generateFormat").onclick=()=>{ensureFormat();const m=$("formatMonth").value;const arr=state.activities.filter(x=>!m||(x.fecha||"").startsWith(m)).sort(sortByDate);const groups=new Map();arr.forEach(x=>{const key=[x.fecha,x.punto].join("|");if(!groups.has(key))groups.set(key,{fecha:x.fecha,hora:[],conductor:[],territorio:[],codigo:[],punto:x.punto});const g=groups.get(key);[["hora","hora"],["conductor","conductor"],["territorio","territorio"]].forEach(([src,dst])=>{const v=(x[src]||"").trim();if(v&&!g[dst].includes(v))g[dst].push(v)});const code=String(x.codigo||"").trim();if(code&&!g.codigo.includes(code))g.codigo.push(code)});state.format.rows=[...groups.values()].map(g=>({fecha:dateFmt(g.fecha),hora:g.hora.join("\\n"),conductor:g.conductor.join("\\n"),territorio:g.territorio.join("\\n"),codigo:g.codigo.join("\\n"),punto:g.punto}));state.format.columns=state.format.columns||defaultCols.map(x=>({...x}));save();renderFormat();if(!$("view-resumen").classList.contains("hidden"))renderSummary();notify("Programación del servicio del campo actualizada desde las actividades.")};
-$("addFormatRow").onclick=()=>{ensureFormat();const r={};state.format.columns.forEach(c=>r[c.id]="");state.format.rows.push(r);save();renderFormat()};
-$("addFormatCol").onclick=()=>{ensureFormat();const title=prompt("Nombre de la nueva columna:");if(!title||!title.trim())return;let id="extra_"+uid().replace(/-/g,"").slice(0,8);state.format.columns.push({id,title:title.trim()});state.format.rows.forEach(r=>r[id]="");save();renderFormat()};
-$("formatMonth").addEventListener("change",()=>renderFormat());
-$("congregationName").addEventListener("input",e=>{ensureFormat();state.format.congregationName=e.target.value;save();$("congregationNamePrint").textContent=e.target.value});
-$("congregationNumber").addEventListener("input",e=>{ensureFormat();state.format.congregationNumber=e.target.value;save();$("congregationNumberPrint").textContent=e.target.value?("Congregación N.º "+e.target.value):""});
+function monthLabel(v){if(!v)return 'Programación mensual';const [y,m]=v.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('es',{month:'long',year:'numeric'});}
+function boardPrograms(){const month=$('boardMonth').value;if(!month)return [];return (db.programs||[]).filter(p=>(p.date||'').startsWith(month)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));}
+function boardWeekMarkup(p){
+ const m=p.meta||{}, ps=p.parts||[], groups=[
+  {name:'TESOROS DE LA BIBLIA',color:'#28717a',symbol:'♢'},
+  {name:'SEAMOS MEJORES MAESTROS',color:'#c18a3d',symbol:'♧'},
+  {name:'NUESTRA VIDA CRISTIANA',color:'#96302f',symbol:'♙'}
+ ];
+ const field=(label,value='')=>`<span class="bfield"><b>${label}</b><i>${esc(value)}</i></span>`;
+ const numbered=ps.map((x,i)=>({...x,num:i+1}));
+ const groupsHtml=groups.map(g=>{const items=numbered.filter(x=>x.section===g.name);if(!items.length)return '';return `<section class="bpgroup"><div class="bpgh"><span class="bpicon" style="background:${g.color}">${g.symbol}</span><b style="color:${g.color}">${g.name}</b></div>${items.map(x=>`<div class="bpitem"><div class="bpdesc"><span class="bpdot" style="background:${g.color}"></span><b>${x.num}. ${esc(x.title)} (${esc(x.duration).replace(/\s*min(?:utos?)?/i,' mins.')})</b></div>${field(/NUESTRA VIDA CRISTIANA/i.test(x.section)&&/Estudio bíblico/i.test(x.title)?'Conductor/Lector:':(/TESOROS DE LA BIBLIA/i.test(x.section)&&/Lectura de la Biblia/i.test(x.title)||/SEAMOS MEJORES MAESTROS/i.test(x.section)?'Estudiante:':''),x.student||'')}</div>`).join('')}</section>`}).join('');
+ const other=numbered.filter(x=>!groups.some(g=>g.name===x.section));
+ return `<article class="board-week"><div class="bphead"><div><b>${esc(p.day||p.date||'Semana')}${p.theme?' | '+esc(p.theme):''}</b><div class="bpline">Canción ${esc(m.songOpening||'')}</div><div class="bpline">Palabras de introducción (1 mins.)</div></div><div class="bpheadfields">${field('Presidente:',m.president||'')}${field('Oración:',m.openingPrayer||'')}</div></div>${groupsHtml}${other.map(x=>`<div class="bpitem"><div class="bpdesc"><span class="bpdot"></span><b>${x.num}. ${esc(x.title)} (${esc(x.duration)})</b></div>${field('Estudiante:',x.student||'')}</div>`).join('')}<div class="bpmiddle">Canción ${esc(m.songMiddle||'')}</div><div class="bpclosing"><b>Palabras de conclusión (3 mins.) | Canción ${esc(m.songClosing||'')}</b>${field('Oración:',m.closingPrayer||'')}</div></article>`;
+}
+function renderBoard(){const month=$('boardMonth').value,items=boardPrograms();if(!month){$('monthlyBoard').innerHTML='<p class="hint">Selecciona un mes para ver la programación.</p>';return;}if(!items.length){$('monthlyBoard').innerHTML='<div class="notice">No hay programas guardados para '+esc(monthLabel(month))+'. Guarda primero los programas semanales.</div>';return;}$('monthlyBoard').innerHTML=`<div class="board-month-title"><h3>${esc((db.congregation?.name||'CONGREGACIÓN').toUpperCase())}${db.congregation?.number?' · '+esc(db.congregation.number):''}</h3><p>PROGRAMACIÓN MENSUAL · ${esc(monthLabel(month).toUpperCase())}</p></div><div class="board-weeks">${items.map(boardWeekMarkup).join('')}</div>`;}
+$('boardMonth').value=new Date().toISOString().slice(0,7);$('refreshBoard').onclick=renderBoard;$('boardMonth').onchange=renderBoard;
+$('printBoard').onclick=()=>{renderBoard();if(!boardPrograms().length){alert('No hay programas guardados para el mes seleccionado.');return;}const html=$('monthlyBoard').innerHTML;const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return;}w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tablero mensual</title><style>
+*{box-sizing:border-box}body{font:bold 11.5px/1.3 Arial,sans-serif;color:#171717;margin:0;padding:9mm}.board-month-title{text-align:center;margin:0 0 10px}.board-month-title h3{font-size:14px;margin:0}.board-month-title p{font-size:12px;margin:3px 0}.board-weeks{display:block}.board-week{position:relative;padding:5mm 4mm 4mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}.board-week:nth-of-type(even){border:1px solid #d0d0d0;border-radius:7px;box-shadow:0 1px 4px #0002}.bphead{display:grid;grid-template-columns:62% 38%;gap:8px;margin:0 4mm 6px}.bphead>div:first-child{padding-top:1mm}.bpline{margin-top:7px}.bpheadfields{padding-top:0}.bfield{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-height:22px;color:#666;white-space:nowrap}.bfield b{font-size:11px}.bfield i{display:inline-block;min-width:80px;min-height:15px;font-style:normal;color:#222;font-weight:normal}.bpgroup{margin:4px 0 5px}.bpgh{display:flex;align-items:center;gap:10px;margin:5px 0 6px}.bpgh>b{font-size:19px;letter-spacing:.1px}.bpicon{width:37px;height:37px;border-radius:5px;color:white;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:normal}.bpitem{display:grid;grid-template-columns:minmax(0,62%) minmax(0,38%);align-items:center;min-height:22px;gap:5px}.bpdesc{display:flex;align-items:center;gap:5px;padding-left:10px}.bpdesc>b{font-size:11.5px}.bpdot{width:6px;height:6px;border-radius:50%;flex:none}.bpitem .bfield{min-height:20px}.bpmiddle{margin:4px 0 5px 10px}.bpclosing{display:flex;justify-content:space-between;align-items:center;margin:5px 0 0 10px}.bpclosing .bfield{min-width:35%}.bpclosing .bfield i{min-width:75px}@page{size:A4 portrait;margin:7mm} @media print{body{padding:0}.board-week{min-height:128mm}.board-week:nth-of-type(2n){break-after:page;page-break-after:always}}
+</style></head><body>${html}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close();w.focus();};
 
-// Exportar, respaldo y restauración
-function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
-function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
-function exportCsv(name,headers,rows){const csv="\uFEFF"+[headers,...rows].map(r=>r.map(csvCell).join(";")).join("\r\n");download(name,csv,"text/csv;charset=utf-8")}
-$("exportActivities").onclick=()=>exportCsv("servicio_del_campo_actividades.csv",["Fecha","Hora","Conductor","Territorio(s)","Lugar de encuentro","Observaciones"],state.activities.sort(sortByDate).map(x=>[dateFmt(x.fecha),x.hora,x.conductor,x.territorio,x.punto,x.observaciones]));
-$("exportCatalogs").onclick=()=>{const rows=[];Object.entries(catalogs).forEach(([k,c])=>state[c.items].forEach(x=>rows.push([k,...c.values(x)])));state.territoryClosures.forEach(x=>rows.push(["cierre_territorio",x.codigo,x.conductor,x.fecha]));exportCsv("servicio_del_campo_registros.csv",["Tipo","Dato 1","Dato 2","Dato 3","Dato 4"],rows)};
-
-// Registro de asignación de territorio (formulario de control anual)
-function registerYear(){const y=parseInt($("registerYear").value,10);return Number.isFinite(y)?String(y):String(new Date().getFullYear())}
-function registerRowsForYear(){
- const y=registerYear();
- const territoryMap=new Map();
- const addTerritory=(code,name="")=>{
-  const c=String(code??"").trim(); if(!c)return;
-  if(!territoryMap.has(c))territoryMap.set(c,{codigo:c,nombre:name||""});
-  else if(name&&!territoryMap.get(c).nombre)territoryMap.get(c).nombre=name;
- };
- (Array.isArray(state.territorios)?state.territorios:[]).forEach(t=>addTerritory(t.codigo,t.nombre));
- const activities=(Array.isArray(state.activities)?state.activities:[]).filter(r=>summaryDateYear(r.fecha)===y);
- const closures=(Array.isArray(state.territoryClosures)?state.territoryClosures:[]).filter(r=>summaryDateYear(r.fecha)===y);
- activities.forEach(r=>addTerritory(r.codigo)); closures.forEach(r=>addTerritory(r.codigo));
- const source=[...territoryMap.values()].sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),"es",{numeric:true})).slice(0,20);
- while(source.length<20)source.push({codigo:String(source.length+1),nombre:""});
- return source.map(t=>{
-  const code=String(t.codigo);
-  const assigned=activities.filter(r=>String(r.codigo??"").trim()===code).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-  const completed=closures.filter(r=>String(r.codigo??"").trim()===code).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-  const slots=Array.from({length:4},(_,i)=>({
-   asignada:assigned[i]?.fecha||"",
-   completada:completed[i]?.fecha||"",
-   asignadoA:String(assigned[i]?.conductor||completed[i]?.conductor||"").trim()
-  }));
-  return {anio:y,codigo:code,nombre:t.nombre||"",slots,ultima:completed.length?completed[completed.length-1].fecha:""};
- });
+const metaFields=['songOpening','president','openingPrayer','songMiddle','conductorReader','closingPrayer','songClosing'];
+function readPrintMeta(){const m={};metaFields.forEach(id=>m[id]=$(id)?.value||'');return m}
+function fillPrintMeta(m={}){metaFields.forEach(id=>{if($(id))$(id).value=m[id]||''})}
+function printField(label,value=''){return `<div class="pf"><span>${label||''}</span><i>${esc(value)}</i></div>`}
+function buildPrint(){
+ const m=readPrintMeta(), day=$('meetingDay').value||$('meetingDate').value||'Fecha de la reunión';
+ const groups=[
+  {name:'TESOROS DE LA BIBLIA',color:'#28717a',symbol:'◇',items:parts.filter(p=>/TESOROS DE LA BIBLIA/i.test(p.section))},
+  {name:'SEAMOS MEJORES MAESTROS',color:'#c18a3d',symbol:'♧',items:parts.filter(p=>/SEAMOS MEJORES MAESTROS/i.test(p.section))},
+  {name:'NUESTRA VIDA CRISTIANA',color:'#96302f',symbol:'♙',items:parts.filter(p=>/NUESTRA VIDA CRISTIANA/i.test(p.section))}
+ ];
+ const numbered=parts.map((p,i)=>({...p,num:i+1}));
+ const groupHtml=groups.map(g=>{
+  const items=numbered.filter(p=>g.name===p.section);
+  if(!items.length)return '';
+  return `<section class="pgroup"><div class="pgh"><span class="pgicon" style="background:${g.color}">${g.symbol}</span><b style="color:${g.color}">${g.name}</b></div>${items.map(p=>`<div class="pitem"><div class="pdesc"><span class="dot" style="background:${g.color}"></span><b>${p.num}. ${esc(p.title)} (${esc(p.duration).replace(/\s*min(?:utos?)?/i,' mins.')})</b></div>${printField(/NUESTRA VIDA CRISTIANA/i.test(p.section)&&/Estudio bíblico/i.test(p.title)?'Conductor/Lector:':(/TESOROS DE LA BIBLIA/i.test(p.section)&&/Lectura de la Biblia/i.test(p.title)||/SEAMOS MEJORES MAESTROS/i.test(p.section)?'Estudiante:':''),p.student)}</div>`).join('')}</section>`;
+ }).join('');
+ const other=numbered.filter(p=>!groups.some(g=>g.items.includes(p)));
+ return `<div class="official-sheet">
+ <div class="phead"><div><b>${esc(day)}${$('weekTheme').value?' | '+esc($('weekTheme').value):''}</b><div class="fixedline">Canción ${esc(m.songOpening||'_____')}</div><div class="fixedline">Palabras de introducción (1 mins.)</div></div><div class="pheadfields">${printField('Presidente:',m.president)}${printField('Oración:',m.openingPrayer)}</div></div>
+ <div class="pbody"><div class="pleft">${groupHtml}${other.length?`<section class="pgroup">${other.map(p=>`<div class="pitem"><div class="pdesc"><span class="dot"></span><b>${p.num}. ${esc(p.title)} (${esc(p.duration)})</b></div>${printField('Estudiante:',p.student)}</div>`).join('')}</section>`:''}<div class="fixedline middle-song">Canción ${esc(m.songMiddle||'_____')}</div><div class="pitem closingline"><div class="pdesc">Palabras de conclusión (3 mins.) | Canción ${esc(m.songClosing||'_____')}</div>${printField('Oración:',m.closingPrayer)}</div></div></div>
+ </div>`;
 }
-function renderTerritoryAssignmentRegister(){
- const year=registerYear();$("registerYearLabel").textContent=year;
- const rows=registerRowsForYear();
- $("registerRows").innerHTML=rows.map(r=>`<tr class="register-assignee-row"><td class="territory-number" rowspan="2">${esc(r.codigo)}</td><td rowspan="2">${esc(dateFmt(r.ultima))}</td>${r.slots.map(slot=>`<td class="register-assignee" colspan="2">${esc(slot.asignadoA)}</td>`).join("")}</tr><tr class="register-dates-row">${r.slots.map(slot=>`<td>${esc(slot.asignada?dateFmt(slot.asignada):"")}</td><td>${esc(slot.completada?dateFmt(slot.completada):"")}</td>`).join("")}</tr>`).join("");
-}
-function saveTerritoryRegisterInput(input){
- const year=registerYear(),code=input.dataset.regCode,slotIndex=Number(input.dataset.regSlot),field=input.dataset.regField;
- let rec=state.territoryAssignmentRegister.find(x=>String(x.anio)===year&&String(x.codigo)===code);
- if(!rec){rec={anio:year,codigo:code,slots:Array.from({length:4},()=>({asignada:"",completada:""}))};state.territoryAssignmentRegister.push(rec)}
- if(!Array.isArray(rec.slots))rec.slots=Array.from({length:4},()=>({asignada:"",completada:""}));
- while(rec.slots.length<4)rec.slots.push({asignada:"",completada:""});
- rec.slots[slotIndex][field]=input.value;
- save();
- const row=input.closest("tr");
- const dates=rec.slots.map(x=>x.completada).filter(Boolean).sort();
- row.children[1].textContent=dates.length?dateFmt(dates[dates.length-1]):"—";
- notify("Registro de asignación guardado.");
-}
-
-$("registerYear").value=String(new Date().getFullYear());
-$("registerYear").addEventListener("change",()=>{$("summaryYear").value=registerYear();renderTerritoryAssignmentRegister()});
-$("registerRefresh").onclick=renderTerritoryAssignmentRegister;
-$("registerExport").onclick=()=>{
- const rows=registerRowsForYear().map(r=>[r.codigo,r.nombre,r.ultima,...r.slots.flatMap(x=>[x.asignada,x.completada])]);
- const headers=["Número de territorio","Nombre","Última fecha completado","Asignación 1","Completado 1","Asignación 2","Completado 2","Asignación 3","Completado 3","Asignación 4","Completado 4"];
- exportCsv(`registro_asignacion_territorio_${registerYear()}.csv`,headers,rows);
-};
-
-$("backup").onclick=()=>download("copia_servicio_del_campo.json",JSON.stringify({app:"Servicio del Campo",version:3,exportado:new Date().toISOString(),...state},null,2),"application/json");
-$("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.activities))throw Error("No se encontró la lista de actividades.");if(!confirm("La restauración reemplazará todos los registros actuales y el formato. ¿Deseas continuar?"))return;state.activities=x.activities;state.publicadores=Array.isArray(x.publicadores)?x.publicadores:[];state.lugares=Array.isArray(x.lugares)?x.lugares:[];state.territorios=Array.isArray(x.territorios)?x.territorios:[];state.territoryClosures=Array.isArray(x.territoryClosures)?x.territoryClosures:[];state.territoryAssignmentRegister=Array.isArray(x.territoryAssignmentRegister)?x.territoryAssignmentRegister:[];state.format=x.format||null;save();resetActivity();resetClosure();Object.keys(catalogs).forEach(renderCatalog);renderActivities();refreshOptions();renderClosures();renderFormat();notify("Copia restaurada correctamente.")}catch(err){alert("No se pudo restaurar: "+err.message)}finally{e.target.value=""}};
-
-
-// Contraseña de apertura predeterminada. El administrador puede cambiarla desde el sistema.
-const PASSWORD_KEY="servicioDelCampo_password_v1";
-const PASSWORD_POLICY_KEY="servicioDelCampo_password_policy_v24";
-const DEFAULT_PASSWORD="Campo2026!";
-// Clave especial solicitada para autorizar cambios de contraseña.
-// La autorización es local y no sustituye un sistema de autenticación de servidor.
-const ADMIN_AUTH_PASSWORD="Campo2027!";
-let isAdminAuthorized=false;
-if(localStorage.getItem(PASSWORD_POLICY_KEY)!=="24"){
- localStorage.removeItem(PASSWORD_KEY);
- localStorage.setItem(PASSWORD_POLICY_KEY,"24");
-}
-function b64(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
-function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
-async function digestPassword(password,salt){
- if(!window.crypto||!crypto.subtle)throw new Error("Web Crypto no está disponible. Abre el programa en Edge actualizado.");
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
- return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:180000,hash:"SHA-256"},key,256));
-}
-async function setPassword(password){
- const salt=new Uint8Array(16);crypto.getRandomValues(salt);const hash=await digestPassword(password,salt);
- localStorage.setItem(PASSWORD_KEY,JSON.stringify({salt:b64(salt),hash:b64(hash),iterations:180000,algorithm:"PBKDF2-SHA-256"}));
-}
-async function checkPassword(password){
- const saved=JSON.parse(localStorage.getItem(PASSWORD_KEY)||"null");
- if(!saved)return password===DEFAULT_PASSWORD;
- const actual=await digestPassword(password,unb64(saved.salt)),expected=unb64(saved.hash);
- return actual.length===expected.length&&actual.every((v,i)=>v===expected[i]);
-}
-function updateAdminControls(){
- $("adminAccessBtn").classList.toggle("hidden",!$("passwordGate").classList.contains("hidden"));
- $("changePasswordBtn").classList.toggle("hidden",!isAdminAuthorized);
- $("adminExitBtn").classList.toggle("hidden",!isAdminAuthorized);
-}
-function unlockApp(){
- $("passwordGate").classList.add("hidden");
- isAdminAuthorized=false;
- $("adminAccessBtn").classList.remove("hidden");
- $("changePasswordBtn").classList.add("hidden");
- $("adminExitBtn").classList.add("hidden");
- $("lockProgramBtn").classList.remove("hidden");
-}
-function closeAdminSession(){
- isAdminAuthorized=false;
- $("changePasswordBtn").classList.add("hidden");
- $("adminExitBtn").classList.add("hidden");
- $("adminAuthModal").classList.add("hidden");
- notify("Sesión de administración cerrada.");
-}
-function lockProgram(){
- $("passwordGateTitle").textContent="Sistema bloqueado";
- $("passwordGateMessage").textContent="Introduce la contraseña autorizada para volver a utilizar Servicio del Campo.";
- $("passwordGateLabel").textContent="Contraseña";
- $("passwordGateInput").value="";
- $("passwordGateError").textContent="";
- $("passwordConfirmWrap").classList.add("hidden");
- $("passwordGateSubmit").textContent="Desbloquear sistema";
- $("passwordGate").classList.remove("hidden");
- $("passwordGateInput").focus();
-}
-$("lockProgramBtn").addEventListener("click",()=>{closeAdminSession();$("adminAccessBtn").classList.add("hidden");lockProgram()});
-$("adminAccessBtn").addEventListener("click",()=>{
- $("adminAuthInput").value="";$("adminAuthError").textContent="";
- $("adminAuthModal").classList.remove("hidden");$("adminAuthInput").focus();
-});
-$("cancelAdminAuth").addEventListener("click",()=>$("adminAuthModal").classList.add("hidden"));
-$("adminAuthForm").addEventListener("submit",e=>{
- e.preventDefault();
- if($("adminAuthInput").value!==ADMIN_AUTH_PASSWORD){$("adminAuthError").textContent="Clave de autorización incorrecta.";return;}
- isAdminAuthorized=true;
- $("adminAuthModal").classList.add("hidden");
- $("changePasswordBtn").classList.remove("hidden");
- $("adminExitBtn").classList.remove("hidden");
- notify("Autorización de administrador activada.");
-});
-$("adminExitBtn").addEventListener("click",closeAdminSession);
-$("passwordGateTitle").textContent="Acceso al programa";
-$("passwordGateMessage").textContent="Introduce la contraseña suministrada por el administrador.";
-$("passwordGateLabel").textContent="Contraseña";
-$("passwordConfirmWrap").classList.add("hidden");
-$("passwordGateSubmit").textContent="Entrar";
-$("passwordGateForm").addEventListener("submit",async e=>{
- e.preventDefault();
- try{
-  if(!await checkPassword($("passwordGateInput").value))throw Error("Contraseña incorrecta. Solicita la clave al administrador.");
-  $("passwordGateError").textContent="";unlockApp();
- }catch(err){$("passwordGateError").textContent=err.message||"No se pudo validar la contraseña."}
-});
-$("changePasswordBtn").addEventListener("click",()=>{
- if(!isAdminAuthorized){notify("Se requiere autorización de administrador.");$("changePasswordBtn").classList.add("hidden");return;}
- $("changePasswordError").textContent="";
- ["oldPasswordInput","newPasswordInput","newPasswordConfirmInput"].forEach(id=>$(id).value="");
- $("changePasswordModal").classList.remove("hidden");
-});
-$("cancelPasswordChange").addEventListener("click",()=>$("changePasswordModal").classList.add("hidden"));
-$("changePasswordForm").addEventListener("submit",async e=>{
- e.preventDefault();try{
-  if(!isAdminAuthorized)throw Error("No tienes autorización de administrador.");
-  if(!await checkPassword($("oldPasswordInput").value))throw Error("La contraseña actual no es correcta.");
-  const p=$("newPasswordInput").value;if(p.length<8)throw Error("La nueva contraseña debe tener al menos 8 caracteres.");
-  if(p!==$("newPasswordConfirmInput").value)throw Error("La confirmación no coincide.");
-  await setPassword(p);$("changePasswordModal").classList.add("hidden");notify("Contraseña modificada correctamente en este navegador.");
- }catch(err){$("changePasswordError").textContent=err.message||"No se pudo cambiar la contraseña."}
-});
-
-// Migración de la primera versión: conserva actividades previas.
-if(!Array.isArray(state.activities))state.activities=[];
-if(!Array.isArray(state.publicadores))state.publicadores=[];
-if(!Array.isArray(state.lugares))state.lugares=[];
-if(!Array.isArray(state.territorios))state.territorios=[];
-if(!Array.isArray(state.territoryClosures))state.territoryClosures=[];
-if(!Array.isArray(state.territoryAssignmentRegister))state.territoryAssignmentRegister=[];
-
-if(state.format&&!Array.isArray(state.format.rows))state.format=null;
-Object.keys(catalogs).forEach(renderCatalog);renderActivities();refreshOptions();renderClosures();ensureFormat();save();
+$('officialView').onclick=()=>{view='official';alert('Se usará el encabezado de programa formal al imprimir.')};
+$('customView').onclick=()=>{view='custom';alert('Se usará el encabezado personalizado al imprimir.')};
+$('printProgram').onclick=()=>{const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Programa Vida y Ministerio</title><style>
+*{box-sizing:border-box}body{font: bold 13.5px/1.35 Arial,sans-serif;color:#171717;margin:0;padding:8mm}.official-sheet{width:100%;min-height:180mm}.phead{display:grid;grid-template-columns:68% 32%;gap:12px;margin:0 4mm 10px 4mm}.phead>div:first-child{padding-top:2mm}.fixedline{margin-top:16px}.pheadfields{padding-top:0}.pf{display:flex;align-items:center;gap:8px;min-height:39px;margin:0 0 8px;color:#666;font-size:14px}.pf span{min-width:110px;text-align:right;white-space:nowrap}.pf i{display:block;flex:1;height:31px;border:1px solid #999;border-radius:5px;font-style:normal;padding:5px 8px;color:#222;font-weight:normal}.pbody{display:block}.pleft{padding-left:0}.pgroup{margin:7px 0 8px}.pgh{display:flex;align-items:center;gap:14px;margin:7px 0 9px}.pgh b{font-size:25px;letter-spacing:.2px}.pgicon{width:54px;height:54px;border-radius:6px;color:white;display:flex;align-items:center;justify-content:center;font-size:37px;font-weight:normal}.pitem{display:grid;grid-template-columns:minmax(0,70%) minmax(0,30%);align-items:center;min-height:39px;gap:8px}.pdesc{display:flex;align-items:center;gap:7px;padding-left:18px}.dot{width:9px;height:9px;border-radius:50%;background:#28717a;flex:none}.pitem .pf{margin:0;min-height:37px}.pitem .pf span{min-width:112px}.pitem .pf i{height:31px}.closingline{margin-top:8px}.middle-song{margin:6px 0 10px 18px}.closingline{margin:12px 0 0 18px}.pgroup:nth-child(2){margin-top:9px}.pgroup:nth-child(3){margin-top:10px}@page{size:A4 landscape;margin:9mm} @media print{body{padding:0}.official-sheet{min-height:0}}
+</style></head><body>${buildPrint()}<script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);w.document.close();w.focus()};
+$('exportJson').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-vida-ministerio.json';a.click();URL.revokeObjectURL(a.href)};
+$('importJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!('programs'in d||'congregation'in d))throw Error('Formato no reconocido');if(!confirm('La importación reemplazará los datos guardados en este navegador. ¿Continuar?'))return;db=d;persist();$('congName').value=db.congregation?.name||'';$('congNumber').value=db.congregation?.number||'';$('coordinator').value=db.congregation?.coordinator||'';alert('Respaldo importado.')}catch(err){alert('No se pudo importar: '+err.message)}e.target.value=''};
+$('congName').value=db.congregation?.name||'';$('congNumber').value=db.congregation?.number||'';$('coordinator').value=db.congregation?.coordinator||'';
+if(!parts.length)defaults.forEach(([section,title,duration])=>addPart({section,title,duration,student:'',assistant:'',notes:''}));
 </script>
 </body></html>
